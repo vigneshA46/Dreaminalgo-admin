@@ -64,6 +64,14 @@ const strategies = [
     path: "/backtest/nifty-hourly-range-touch-custom",
   },
   {
+    title: "nifty_hourly_open_close_touch",
+    description:
+      "Same as nifty_hourly_range_touch_custom, but each hour's range is its Open and Close (upper = larger, lower = smaller) instead of High / Low. " +
+      "Your settings: 1 / 3 / 5-min candles, strike, day / cycle SL and profit, trade profit.",
+    tags: ["NIFTY", "Options", "Open / Close range"],
+    path: "/backtest/nifty-hourly-open-close-touch",
+  },
+  {
     title: "nifty_bearish_breakout_option_buying",
     description:
       "NIFTY CE + PE, each on one strike priced at or just above 200 at 09:30. Latest bearish 15-min candle marks its high; a tick above high + 4 buys 1 lot, " +
