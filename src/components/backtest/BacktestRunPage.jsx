@@ -804,7 +804,7 @@ const BacktestRunPage = ({ config }) => {
           </Box>
         )}
         <Text size="xs" c="dimmed" mt="sm">
-          Weekdays up to yesterday{range ? ", up to 92 days per run; leave To date empty for one day with full details (candles, event timeline)" : ""}. {useCf ? "Cloudflare data needs no credentials." : "Credentials are only sent to the backtest API for this run and are not saved."}
+          Weekdays up to yesterday{range ? `, up to ${useCf ? 400 : 92} days per run; leave To date empty for one day with full details (candles, event timeline)` : ""}. {useCf ? "Cloudflare data needs no credentials." : "Credentials are only sent to the backtest API for this run and are not saved."}
         </Text>
       </Paper>
 
