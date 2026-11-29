@@ -40,6 +40,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../utils/api";
 import { exitColor, inr, pnlColor } from "./backtestUtils";
 import { DayCharts, LazyDayCharts } from "./DayCharts";
+import { PdfButton } from "./PdfButton";
 import "@mantine/core/styles.css";
 import "@mantine/dates/styles.css";
 
@@ -408,7 +409,7 @@ const dayResult = (day, result) => {
 };
 
 /** Overall numbers of a multi-day run + each day as a collapsible row headed by its day P&L. */
-const RangeResults = ({ result, config, chartsLoader }) => {
+const RangeResults = ({ result, config, chartsLoader, options }) => {
   const [openDay, setOpenDay] = useState(null);
   const sm = result.summary;
   const days = result.days || [];
@@ -435,9 +436,12 @@ const RangeResults = ({ result, config, chartsLoader }) => {
             <Text fw={700} size="lg">
               Overall · {days[0]?.date && dayjs(days[0].date).format("DD MMM")} – {days.length && dayjs(days[days.length - 1].date).format("DD MMM YYYY")}
             </Text>
-            <Text size="xs" c="dimmed">
-              {result.meta?.apiCalls} {String(result.meta?.dataSource || "").startsWith("Cloudflare") ? "data files" : "Dhan calls"} · {result.meta?.durationSec}s
-            </Text>
+            <Group gap="sm">
+              <Text size="xs" c="dimmed">
+                {result.meta?.apiCalls} {String(result.meta?.dataSource || "").startsWith("Cloudflare") ? "data files" : "Dhan calls"} · {result.meta?.durationSec}s
+              </Text>
+              <PdfButton title={config.title} result={result} options={options} />
+            </Group>
           </Group>
           <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
             {tiles.map((t) => (
@@ -870,7 +874,7 @@ const BacktestRunPage = ({ config }) => {
         </Alert>
       )}
 
-      {ranAsRange && result && <RangeResults result={result} config={config} chartsLoader={lastJobId ? loadCharts : undefined} />}
+      {ranAsRange && result && <RangeResults result={result} config={config} chartsLoader={lastJobId ? loadCharts : undefined} options={options} />}
 
       {!ranAsRange && result && day?.status === "ok" && (
         <Stack gap="lg">
@@ -888,9 +892,12 @@ const BacktestRunPage = ({ config }) => {
                 Closed by {day.closeReason}
               </Badge>
             </Group>
-            <Text size="xs" c="dimmed">
-              {result.meta?.apiCalls} {String(result.meta?.dataSource || "").startsWith("Cloudflare") ? "data files" : "Dhan calls"} · {result.meta?.durationSec}s
-            </Text>
+            <Group gap="sm">
+              <Text size="xs" c="dimmed">
+                {result.meta?.apiCalls} {String(result.meta?.dataSource || "").startsWith("Cloudflare") ? "data files" : "Dhan calls"} · {result.meta?.durationSec}s
+              </Text>
+              <PdfButton title={config.title} result={result} options={options} />
+            </Group>
           </Group>
 
           <DayDetails day={day} result={result} config={config} />
