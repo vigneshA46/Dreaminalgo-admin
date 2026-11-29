@@ -4,6 +4,8 @@
  * The built-in PDF fonts have no rupee sign, so amounts are written as "Rs. 1,23,456".
  */
 
+import { addAnalyticsPages } from "./backtestPdfAnalytics";
+
 /** the built-in PDF fonts only know Latin-1: map the common symbols, drop the rest (a stray symbol garbles the whole line) */
 const clean = (v) =>
   String(v ?? "")
@@ -178,6 +180,12 @@ export async function downloadBacktestPdf({ title, result, options }) {
       margin: { left: M, right: M },
     });
     y = doc.lastAutoTable.finalY + 14;
+  }
+
+  // ---------- deep analysis (range runs with enough days) ----------
+  if (result?.analytics) {
+    addAnalyticsPages(doc, autoTable, result.analytics, { clean, rs, dateLabel });
+    doc.lastAutoTable = { finalY: doc.internal.pageSize.getHeight() }; // the next section starts on a fresh page
   }
 
   // ---------- day by day ----------

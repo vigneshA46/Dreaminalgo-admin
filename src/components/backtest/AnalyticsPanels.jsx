@@ -7,6 +7,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
   Line,
   LineChart,
   ReferenceLine,
@@ -873,7 +874,102 @@ const LeftTab = ({ a }) => {
   );
 };
 
-// ---------- day risk ----------
+// ---------- risk: Monte-Carlo, capital, day limits ----------
+
+const MonteCarlo = ({ a }) => {
+  const m = a.monteCarlo;
+  const series = a.equity.series;
+  const data = m.fan.map((f) => ({ ...f, band: [f.p5, f.p95], actual: series[f.day - 1]?.cum ?? null }));
+  const dd = m.drawdown;
+  const rows = [
+    ["Typical (median)", dd.median],
+    ["Bad (1 in 10)", dd.p90],
+    ["Very bad (1 in 20, 95th percentile)", dd.p95],
+    ["Extreme (1 in 100, 99th percentile)", dd.p99],
+    ["Worst of all shuffles", dd.worst],
+  ];
+  return (
+    <Section
+      title="Monte-Carlo: the same days in a different order"
+      note={`The ${m.days} daily results are reshuffled ${m.runs} times. Every path ends at the same ${inr(m.finalNet)}; only the order changes, and with it the drawdown and the losing streaks. Settings are not changed and nothing is re-run.`}
+    >
+      <Text size="sm" fw={500} mb="sm">
+        Your actual maximum drawdown was {inr(m.actualMaxDrawdown)}. {m.shareWithDeeperDrawdownPct}% of the reshuffled orders had a deeper drawdown, so the order of days in this run was{" "}
+        {m.shareWithDeeperDrawdownPct >= 60 ? "kinder than usual" : m.shareWithDeeperDrawdownPct <= 40 ? "harsher than usual" : "about typical"}.
+      </Text>
+      <ChartBox height={260}>
+        <ComposedChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+          <XAxis dataKey="day" fontSize={11} label={{ value: "Trading day", position: "insideBottom", offset: -2, fontSize: 11 }} height={32} />
+          <YAxis tickFormatter={compact} fontSize={11} width={52} />
+          <Tooltip formatter={(v, name) => (Array.isArray(v) ? [`${inr(v[0])} to ${inr(v[1])}`, "90% of paths"] : [inr(v), name])} labelFormatter={(x) => `Day ${x}`} />
+          <ReferenceLine y={0} stroke="gray" opacity={0.5} />
+          <Area isAnimationActive={false} type="monotone" dataKey="band" name="90% of paths" stroke="none" fill={BLUE} fillOpacity={0.18} />
+          <Line isAnimationActive={false} type="monotone" dataKey="p50" name="Median path" stroke={BLUE} dot={false} strokeWidth={1.5} strokeDasharray="4 3" />
+          <Line isAnimationActive={false} type="monotone" dataKey="actual" name="Actual run" stroke={GREEN} dot={false} strokeWidth={2} />
+        </ComposedChart>
+      </ChartBox>
+      <Table.ScrollContainer minWidth={460}>
+        <Table verticalSpacing={4} fz="sm" striped mt="md" maw={620}>
+          <Table.Thead>
+            <Table.Tr>
+              <Th>How bad could the drawdown be</Th>
+              <Th right>Drawdown</Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map(([k, v]) => (
+              <Table.Tr key={k}>
+                <Table.Td fw={600}>{k}</Table.Td>
+                <Table.Td ta="right">
+                  <Pnl v={v} />
+                </Table.Td>
+              </Table.Tr>
+            ))}
+            <Table.Tr>
+              <Table.Td fw={600}>Longest run of losing days (actual {m.losingStreakDays.actual})</Table.Td>
+              <Table.Td ta="right">
+                {m.losingStreakDays.median} typical · {m.losingStreakDays.p95} (95%) · {m.losingStreakDays.p99} (99%)
+              </Table.Td>
+            </Table.Tr>
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Section>
+  );
+};
+
+const CapitalSection = ({ a }) => {
+  const c = a.capital;
+  return (
+    <Section title="Capital the trades needed" note="Premium paid for the buy positions that were open at the same time (options buying needs no margin beyond the premium).">
+      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md" mb="md">
+        <Tile label="Peak outlay (any day)" value={inr(c.max)} />
+        <Tile label="95th percentile day" value={inr(c.p95)} />
+        <Tile label="Average day" value={inr(c.avg)} sub={`median ${inr(c.median)}`} />
+        <Tile label="Most positions open at once" value={c.maxOpenPositions} />
+      </SimpleGrid>
+      <Table.ScrollContainer minWidth={320}>
+        <Table verticalSpacing={4} fz="sm" striped maw={420}>
+          <Table.Thead>
+            <Table.Tr>
+              <Th>Five heaviest days</Th>
+              <Th right>Premium outlay</Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {c.top.map((x) => (
+              <Table.Tr key={x.date}>
+                <Table.Td>{d(x.date)}</Table.Td>
+                <Table.Td ta="right">{inr(x.exposure)}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Section>
+  );
+};
 
 const DayRiskTab = ({ a }) => {
   const r = a.dayRisk;
@@ -891,31 +987,37 @@ const DayRiskTab = ({ a }) => {
   );
   return (
     <Stack gap="lg">
-      <Alert color="blue" variant="light">
-        {r.note}
-      </Alert>
-      <Section
-        title="Deepest point of each day (trough)"
-        note={`Average ${inr(r.trough.avg)}, median ${inr(r.trough.median)}, worst ${inr(r.trough.worst)}.${r.dayLossLimit ? ` The day loss limit is ${inr(r.dayLossLimit)}.` : " No day loss limit was set."}`}
-      >
-        {chart(r.trough.histogram, RED)}
-        {r.trough.bands && (
-          <Box mt="md">
-            <CutTable rows={r.trough.bands} label="Trough against the limit" />
-          </Box>
-        )}
-      </Section>
-      <Section
-        title="Highest point of each day (peak)"
-        note={`Average ${inr(r.peak.avg)}, median ${inr(r.peak.median)}, best ${inr(r.peak.best)}.${r.dayProfitTarget ? ` The day profit target is ${inr(r.dayProfitTarget)}.` : " No day profit target was set."}`}
-      >
-        {chart(r.peak.histogram, GREEN)}
-        {r.peak.bands && (
-          <Box mt="md">
-            <CutTable rows={r.peak.bands} label="Peak against the target" />
-          </Box>
-        )}
-      </Section>
+      {a.monteCarlo && <MonteCarlo a={a} />}
+      {a.capital && <CapitalSection a={a} />}
+      {r && (
+        <>
+          <Alert color="blue" variant="light">
+            {r.note}
+          </Alert>
+          <Section
+            title="Deepest point of each day (trough)"
+            note={`Average ${inr(r.trough.avg)}, median ${inr(r.trough.median)}, worst ${inr(r.trough.worst)}.${r.dayLossLimit ? ` The day loss limit is ${inr(r.dayLossLimit)}.` : " No day loss limit was set."}`}
+          >
+            {chart(r.trough.histogram, RED)}
+            {r.trough.bands && (
+              <Box mt="md">
+                <CutTable rows={r.trough.bands} label="Trough against the limit" />
+              </Box>
+            )}
+          </Section>
+          <Section
+            title="Highest point of each day (peak)"
+            note={`Average ${inr(r.peak.avg)}, median ${inr(r.peak.median)}, best ${inr(r.peak.best)}.${r.dayProfitTarget ? ` The day profit target is ${inr(r.dayProfitTarget)}.` : " No day profit target was set."}`}
+          >
+            {chart(r.peak.histogram, GREEN)}
+            {r.peak.bands && (
+              <Box mt="md">
+                <CutTable rows={r.peak.bands} label="Peak against the target" />
+              </Box>
+            )}
+          </Section>
+        </>
+      )}
     </Stack>
   );
 };
@@ -940,7 +1042,7 @@ export const AnalyticsPanels = ({ analytics }) => {
           {analytics.regime && <Tabs.Tab value="regime">Market regime</Tabs.Tab>}
           {analytics.anatomy && <Tabs.Tab value="anatomy">Trade anatomy</Tabs.Tab>}
           {analytics.leftOnTable && <Tabs.Tab value="left">Profit left on the table</Tabs.Tab>}
-          {analytics.dayRisk && <Tabs.Tab value="risk">Day risk</Tabs.Tab>}
+          {(analytics.dayRisk || analytics.monteCarlo || analytics.capital) && <Tabs.Tab value="risk">Risk</Tabs.Tab>}
           <Tabs.Tab value="rel">Reliability & data</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="score">
@@ -967,7 +1069,7 @@ export const AnalyticsPanels = ({ analytics }) => {
             <LeftTab a={analytics} />
           </Tabs.Panel>
         )}
-        {analytics.dayRisk && (
+        {(analytics.dayRisk || analytics.monteCarlo || analytics.capital) && (
           <Tabs.Panel value="risk">
             <DayRiskTab a={analytics} />
           </Tabs.Panel>
