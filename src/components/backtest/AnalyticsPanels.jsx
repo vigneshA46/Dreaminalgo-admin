@@ -11,6 +11,8 @@ import {
   LineChart,
   ReferenceLine,
   ResponsiveContainer,
+  Scatter,
+  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -598,6 +600,326 @@ const ReliabilityTab = ({ a }) => {
   );
 };
 
+// ---------- market regime ----------
+
+const RegimeTab = ({ a }) => {
+  const g = a.regime;
+  return (
+    <Stack gap="lg">
+      <Alert color="blue" variant="light">
+        {g.note} {g.days} trading days.
+      </Alert>
+      {g.metrics.map((m) => (
+        <Section key={m.key} title={m.title} note={`Days sorted into five equal groups by ${m.unit}.`}>
+          <Text size="sm" fw={500} mb="xs">
+            {m.statement}
+          </Text>
+          <Table.ScrollContainer minWidth={520}>
+            <Table verticalSpacing={4} fz="sm" striped>
+              <Table.Thead>
+                <Table.Tr>
+                  <Th>Group</Th>
+                  <Th>Range</Th>
+                  <Th right>Days</Th>
+                  <Th right>Net P&L</Th>
+                  <Th right>Avg / day</Th>
+                  <Th right>Green days</Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {m.quintiles.map((q) => (
+                  <Table.Tr key={q.key}>
+                    <Table.Td fw={600}>{q.key}</Table.Td>
+                    <Table.Td>
+                      {q.from} to {q.to}
+                    </Table.Td>
+                    <Table.Td ta="right">{q.days}</Table.Td>
+                    <Table.Td ta="right">
+                      <Pnl v={q.pnl} />
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      <Text span size="sm" c={pnlColor(q.avgPerDay)}>
+                        {inr(q.avgPerDay)}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td ta="right">{q.greenPct}%</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Section>
+      ))}
+      {g.opening.length > 0 && (
+        <Section title="Type of opening" note="Gap against the previous day's close.">
+          <CutTable rows={g.opening} label="Open" />
+        </Section>
+      )}
+    </Stack>
+  );
+};
+
+// ---------- trade anatomy ----------
+
+const AnatomyTab = ({ a }) => {
+  const n = a.anatomy;
+  const maeTiles = [
+    { label: "Winners: average worst point", value: inr(n.mae.winnersAvg), color: "red", sub: "how far a winner went against you first" },
+    { label: "Losers: average worst point", value: inr(n.mae.losersAvg), color: "red" },
+    { label: "Winners that went halfway to an average loss", value: `${n.mae.winnersHalfWayToAvgLossPct}%`, sub: `average loss is ${inr(n.mae.avgLoss)}` },
+    { label: "Winners that went 80% of the way", value: `${n.mae.winnersNearAvgLossPct}%`, sub: "close calls before they turned" },
+    { label: "Winners never under water", value: `${n.mae.winnersNeverUnderwaterPct}%` },
+  ];
+  const mfe = n.mfe;
+  const mfeTiles = [
+    { label: "Average best point (all trades)", value: inr(mfe.avgAll), color: "teal" },
+    { label: "Winners: average best point", value: inr(mfe.winnersAvg), color: "teal" },
+    { label: "Winners: share of their peak kept", value: mfe.captureRatioPct === null ? "-" : `${mfe.captureRatioPct}%`, sub: `average per trade ${mfe.winnersCapturePct ?? "-"}%` },
+    { label: "Winners: given back from the peak", value: inr(mfe.winnersGivenBack), color: "red", sub: "average, before the exit" },
+    { label: "Losers that were once in profit", value: `${mfe.losersOnceInProfitPct}%`, sub: mfe.losersOnceInProfitAvgPeak === null ? "" : `average peak ${inr(mfe.losersOnceInProfitAvgPeak)}` },
+    { label: "Minutes to the peak", value: `${mfe.minutesToPeakWinners ?? "-"} / ${mfe.minutesToPeakLosers ?? "-"}`, sub: "winners / losers" },
+  ];
+  return (
+    <Stack gap="lg">
+      <Alert color="blue" variant="light">
+        Best and worst points come from the option's 1-minute bars between entry and exit. {n.coverage.trades} of {n.coverage.of} trades have this detail
+        {n.scatter.length < n.coverage.trades ? `; the charts show a sample of ${n.scatter.length}.` : "."}
+      </Alert>
+
+      <Section title="How close did winners come to the stop?" note="Worst unrealised P&L of each trade against its final P&L.">
+        <Paper p="md" radius="md" bg="var(--mantine-color-gray-light)" mb="md">
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
+            {maeTiles.map((t) => (
+              <Tile key={t.label} {...t} />
+            ))}
+          </SimpleGrid>
+        </Paper>
+        <ChartBox height={280}>
+          <ScatterChart margin={{ left: 0, right: 12, top: 8, bottom: 16 }}>
+            <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+            <XAxis type="number" dataKey="mae" name="Worst point" tickFormatter={compact} fontSize={11} label={{ value: "Worst point during the trade (Rs.)", position: "insideBottom", offset: -8, fontSize: 11 }} />
+            <YAxis type="number" dataKey="pnl" name="Final P&L" tickFormatter={compact} fontSize={11} width={52} />
+            <ReferenceLine y={0} stroke="gray" opacity={0.6} />
+            <Tooltip cursor={{ strokeDasharray: "3 3" }} formatter={(v) => inr(v)} />
+            <Scatter name="Winners" data={n.scatter.filter((x) => x.pnl > 0)} fill={GREEN} fillOpacity={0.55} isAnimationActive={false} />
+            <Scatter name="Losers" data={n.scatter.filter((x) => x.pnl <= 0)} fill={RED} fillOpacity={0.55} isAnimationActive={false} />
+          </ScatterChart>
+        </ChartBox>
+      </Section>
+
+      <Section title="How much of the move did the trades keep?" note="Best unrealised P&L of each trade against its final P&L.">
+        <Paper p="md" radius="md" bg="var(--mantine-color-gray-light)" mb="md">
+          <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="md">
+            {mfeTiles.map((t) => (
+              <Tile key={t.label} {...t} />
+            ))}
+          </SimpleGrid>
+        </Paper>
+        <ChartBox height={280}>
+          <ScatterChart margin={{ left: 0, right: 12, top: 8, bottom: 16 }}>
+            <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+            <XAxis type="number" dataKey="mfe" name="Best point" tickFormatter={compact} fontSize={11} label={{ value: "Best point during the trade (Rs.)", position: "insideBottom", offset: -8, fontSize: 11 }} />
+            <YAxis type="number" dataKey="pnl" name="Final P&L" tickFormatter={compact} fontSize={11} width={52} />
+            <ReferenceLine y={0} stroke="gray" opacity={0.6} />
+            <Tooltip cursor={{ strokeDasharray: "3 3" }} formatter={(v) => inr(v)} />
+            <Scatter name="Winners" data={n.scatter.filter((x) => x.pnl > 0)} fill={GREEN} fillOpacity={0.55} isAnimationActive={false} />
+            <Scatter name="Losers" data={n.scatter.filter((x) => x.pnl <= 0)} fill={RED} fillOpacity={0.55} isAnimationActive={false} />
+          </ScatterChart>
+        </ChartBox>
+      </Section>
+
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        <Section title="Holding time" note={`Winners held ${n.holding.avgWinnersMin ?? "-"} min on average, losers ${n.holding.avgLosersMin ?? "-"} min.`}>
+          <CutTable rows={n.holding.buckets} label="Held for" />
+        </Section>
+        <Section title="Quick stops" note={`Stopped trades (${n.stopTrades}) that ended within N minutes of entry.`}>
+          <Table.ScrollContainer minWidth={420}>
+            <Table verticalSpacing={4} fz="sm" striped>
+              <Table.Thead>
+                <Table.Tr>
+                  <Th>Within</Th>
+                  <Th right>Trades</Th>
+                  <Th right>% of all trades</Th>
+                  <Th right>% of stops</Th>
+                  <Th right>Net P&L</Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {n.quickStops.map((q) => (
+                  <Table.Tr key={q.within}>
+                    <Table.Td fw={600}>{q.within} min</Table.Td>
+                    <Table.Td ta="right">{q.trades}</Table.Td>
+                    <Table.Td ta="right">{q.shareOfAllPct}%</Table.Td>
+                    <Table.Td ta="right">{q.shareOfStopsPct}%</Table.Td>
+                    <Table.Td ta="right">
+                      <Pnl v={q.pnl} />
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Section>
+        <Section title="Strike chosen (steps from ATM)" note="In the money (ITM) or out of the money (OTM), from NIFTY at the entry minute.">
+          <CutTable rows={n.byMoneyness} label="Strike" />
+        </Section>
+        {n.byPivotDistance.length > 0 && (
+          <Section title="Entry price beyond the pivot level" note="How far above the pivot the option was when the trade was entered.">
+            <CutTable rows={n.byPivotDistance} label="Distance" />
+          </Section>
+        )}
+      </SimpleGrid>
+    </Stack>
+  );
+};
+
+// ---------- profit left on the table ----------
+
+const LeftTab = ({ a }) => {
+  const l = a.leftOnTable;
+  const g = l.daysGivingBack;
+  const tiles = [
+    { label: "Winners: given back from the peak", value: inr(l.capture.winnersGivenBack), color: "red", sub: "average, before the exit" },
+    { label: "Winners: share of their peak kept", value: l.capture.captureRatioPct === null ? "-" : `${l.capture.captureRatioPct}%` },
+    { label: "Stopped trades that came back to the entry price", value: `${l.stopped.backToEntryPct}%`, sub: `within 30 minutes (${l.stopped.trades} stops)`, color: l.stopped.backToEntryPct >= 50 ? "orange" : undefined },
+    { label: "... and went on to gain an average win", value: `${l.stopped.backAboveTargetPct}%` },
+    { label: "Average best price after a stop", value: inr(l.stopped.avgBestAfterStop), sub: "against the stop price, within 30 min" },
+  ];
+  return (
+    <Stack gap="lg">
+      <Alert color="blue" variant="light">
+        Diagnostics only: they show where to look. Nothing here was re-simulated or turned into a changed setting.
+      </Alert>
+      <Paper withBorder radius="md" p="md">
+        <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
+          {tiles.map((t) => (
+            <Tile key={t.label} {...t} />
+          ))}
+        </SimpleGrid>
+        <Text size="xs" c="dimmed" mt="sm">
+          {l.stopped.note}
+        </Text>
+      </Paper>
+
+      <Section title="Where did the price go after each exit?" note="Average move of the option against the exit price, 5 / 15 / 30 minutes later (per trade, in rupees). Positive = it kept rising after we got out.">
+        <Table.ScrollContainer minWidth={560}>
+          <Table verticalSpacing={4} fz="sm" striped>
+            <Table.Thead>
+              <Table.Tr>
+                <Th>Exits</Th>
+                <Th right>Trades</Th>
+                <Th right>After 5 min</Th>
+                <Th right>After 15 min</Th>
+                <Th right>After 30 min</Th>
+                <Th right>Higher after 15 min</Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {l.postExit.map((r) => (
+                <Table.Tr key={r.key}>
+                  <Table.Td fw={600}>{r.key}</Table.Td>
+                  <Table.Td ta="right">{r.trades}</Table.Td>
+                  {[r.d5, r.d15, r.d30].map((v, i) => (
+                    <Table.Td key={i} ta="right">
+                      {v === null ? "-" : <Pnl v={v} signed />}
+                    </Table.Td>
+                  ))}
+                  <Table.Td ta="right">{r.risingAfter15Pct}%</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </Section>
+
+      <Section title="Days that gave profit back" note="Each day's best running P&L against where the day closed.">
+        <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md" mb="md">
+          <Tile label="Days in profit at some point" value={g.daysWithProfitAtSomePoint} />
+          <Tile label="Average peak" value={inr(g.avgPeak)} color="teal" />
+          <Tile label="Average given back" value={inr(g.avgGiveBack)} color="red" />
+          <Tile label="Peaked in profit, closed red" value={g.peakedInProfitClosedRed} color={g.peakedInProfitClosedRed ? "orange" : undefined} />
+          <Tile label="Gave back half or more of the peak" value={g.gaveBackHalf} sub="peaks of Rs. 2,000 or more" />
+        </SimpleGrid>
+        <Table.ScrollContainer minWidth={460}>
+          <Table verticalSpacing={4} fz="sm" striped>
+            <Table.Thead>
+              <Table.Tr>
+                <Th>Day</Th>
+                <Th right>Best running P&L</Th>
+                <Th right>Closed at</Th>
+                <Th right>Given back</Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {g.top.map((x) => (
+                <Table.Tr key={x.date}>
+                  <Table.Td>{d(x.date)}</Table.Td>
+                  <Table.Td ta="right">
+                    <Pnl v={x.peak} />
+                  </Table.Td>
+                  <Table.Td ta="right">
+                    <Pnl v={x.close} />
+                  </Table.Td>
+                  <Table.Td ta="right">
+                    <Pnl v={-x.giveBack} />
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </Section>
+    </Stack>
+  );
+};
+
+// ---------- day risk ----------
+
+const DayRiskTab = ({ a }) => {
+  const r = a.dayRisk;
+  const hist = (h) => h.map((b) => ({ ...b, label: compact(b.from) }));
+  const chart = (data, color) => (
+    <ChartBox height={220}>
+      <BarChart data={hist(data)} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+        <XAxis dataKey="label" fontSize={11} interval="preserveStartEnd" minTickGap={24} />
+        <YAxis allowDecimals={false} fontSize={11} width={32} />
+        <Tooltip formatter={(v) => [v, "Days"]} labelFormatter={(l, p) => (p?.[0] ? `${inr(p[0].payload.from)} to ${inr(p[0].payload.to)}` : l)} />
+        <Bar isAnimationActive={false} dataKey="count" name="Days" fill={color} />
+      </BarChart>
+    </ChartBox>
+  );
+  return (
+    <Stack gap="lg">
+      <Alert color="blue" variant="light">
+        {r.note}
+      </Alert>
+      <Section
+        title="Deepest point of each day (trough)"
+        note={`Average ${inr(r.trough.avg)}, median ${inr(r.trough.median)}, worst ${inr(r.trough.worst)}.${r.dayLossLimit ? ` The day loss limit is ${inr(r.dayLossLimit)}.` : " No day loss limit was set."}`}
+      >
+        {chart(r.trough.histogram, RED)}
+        {r.trough.bands && (
+          <Box mt="md">
+            <CutTable rows={r.trough.bands} label="Trough against the limit" />
+          </Box>
+        )}
+      </Section>
+      <Section
+        title="Highest point of each day (peak)"
+        note={`Average ${inr(r.peak.avg)}, median ${inr(r.peak.median)}, best ${inr(r.peak.best)}.${r.dayProfitTarget ? ` The day profit target is ${inr(r.dayProfitTarget)}.` : " No day profit target was set."}`}
+      >
+        {chart(r.peak.histogram, GREEN)}
+        {r.peak.bands && (
+          <Box mt="md">
+            <CutTable rows={r.peak.bands} label="Peak against the target" />
+          </Box>
+        )}
+      </Section>
+    </Stack>
+  );
+};
+
 // ---------- the panel ----------
 
 export const AnalyticsPanels = ({ analytics }) => {
@@ -615,6 +937,10 @@ export const AnalyticsPanels = ({ analytics }) => {
           <Tabs.Tab value="score">Scorecard</Tabs.Tab>
           <Tabs.Tab value="equity">Equity & drawdown</Tabs.Tab>
           <Tabs.Tab value="cuts">Wins & losses</Tabs.Tab>
+          {analytics.regime && <Tabs.Tab value="regime">Market regime</Tabs.Tab>}
+          {analytics.anatomy && <Tabs.Tab value="anatomy">Trade anatomy</Tabs.Tab>}
+          {analytics.leftOnTable && <Tabs.Tab value="left">Profit left on the table</Tabs.Tab>}
+          {analytics.dayRisk && <Tabs.Tab value="risk">Day risk</Tabs.Tab>}
           <Tabs.Tab value="rel">Reliability & data</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="score">
@@ -626,6 +952,26 @@ export const AnalyticsPanels = ({ analytics }) => {
         <Tabs.Panel value="cuts">
           <WinsLossesTab a={analytics} />
         </Tabs.Panel>
+        {analytics.regime && (
+          <Tabs.Panel value="regime">
+            <RegimeTab a={analytics} />
+          </Tabs.Panel>
+        )}
+        {analytics.anatomy && (
+          <Tabs.Panel value="anatomy">
+            <AnatomyTab a={analytics} />
+          </Tabs.Panel>
+        )}
+        {analytics.leftOnTable && (
+          <Tabs.Panel value="left">
+            <LeftTab a={analytics} />
+          </Tabs.Panel>
+        )}
+        {analytics.dayRisk && (
+          <Tabs.Panel value="risk">
+            <DayRiskTab a={analytics} />
+          </Tabs.Panel>
+        )}
         <Tabs.Panel value="rel">
           <ReliabilityTab a={analytics} />
         </Tabs.Panel>
