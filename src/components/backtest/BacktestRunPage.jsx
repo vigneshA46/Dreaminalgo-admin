@@ -16,6 +16,7 @@ import {
   Progress,
   SimpleGrid,
   Stack,
+  Switch,
   Table,
   Text,
   TextInput,
@@ -435,7 +436,7 @@ const RangeResults = ({ result, config, chartsLoader }) => {
               Overall · {days[0]?.date && dayjs(days[0].date).format("DD MMM")} – {days.length && dayjs(days[days.length - 1].date).format("DD MMM YYYY")}
             </Text>
             <Text size="xs" c="dimmed">
-              {result.meta?.apiCalls} Dhan calls · {result.meta?.durationSec}s
+              {result.meta?.apiCalls} {String(result.meta?.dataSource || "").startsWith("Cloudflare") ? "data files" : "Dhan calls"} · {result.meta?.durationSec}s
             </Text>
           </Group>
           <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
@@ -563,6 +564,9 @@ const BacktestRunPage = ({ config }) => {
 
   const [clientId, setClientId] = useState("");
   const [accessToken, setAccessToken] = useState("");
+  // data from the Cloudflare copy (no Dhan login needed) instead of Dhan; cfRange = the dates it covers
+  const [useCf, setUseCf] = useState(false);
+  const [cfRange, setCfRange] = useState(null);
   const [date, setDate] = useState(null);
   const [toDate, setToDate] = useState(null);
   const range = !!config.dateRange;
@@ -581,19 +585,35 @@ const BacktestRunPage = ({ config }) => {
   const [error, setError] = useState(null);
 
   const yesterday = dayjs().subtract(1, "day").format("YYYY-MM-DD");
-  const minDate = dayjs().subtract(5, "year").add(1, "day").format("YYYY-MM-DD");
+  const cfFrom = cfRange?.from ? dayjs(cfRange.from).add(4, "day").format("YYYY-MM-DD") : null;
+  const minDate = useCf && cfFrom ? cfFrom : dayjs().subtract(5, "year").add(1, "day").format("YYYY-MM-DD");
+  const maxDate = useCf && cfRange?.to && cfRange.to < yesterday ? cfRange.to : yesterday;
   const isWeekend = (d) => [0, 6].includes(dayjs(d).day());
 
   const optionsOk = !options || !config.optionsValid || config.optionsValid(options);
   const rangeOk = !range || !toDate || !dayjs(toDate).isBefore(dayjs(date), "day"); // no To date = one day
-  const canRun = clientId.trim() && accessToken.trim() && date && rangeOk && optionsOk && !loading;
+  const canRun = (useCf ? !!cfRange : clientId.trim() && accessToken.trim()) && date && rangeOk && optionsOk && !loading;
+
+  // switching to Cloudflare data: ask which dates it covers (once)
+  useEffect(() => {
+    if (!useCf || cfRange) return;
+    api
+      .get("/api/backtest/cloudflare-range")
+      .then((res) => setCfRange({ from: res.data.from, to: res.data.to }))
+      .catch((err) => {
+        setUseCf(false);
+        setError({ status: err.response?.status, message: err.response?.data?.message || "Cloudflare data is not available", errors: [], logs: [] });
+      });
+  }, [useCf, cfRange]);
+
+  // the credentials part of a request body: the Dhan login, or the Cloudflare switch
+  const sourceBody = () => (useCf ? { dataSource: "cloudflare" } : { clientId: clientId.trim(), accessToken: accessToken.trim() });
 
   // date range: start a background job, then poll it; finished days show up while the rest runs
   const runRange = async (day, last) => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const body = {
-        clientId: clientId.trim(),
-        accessToken: accessToken.trim(),
+        ...sourceBody(),
         fromDate: day,
         toDate: last,
         includeEvents: false,
@@ -673,8 +693,7 @@ const BacktestRunPage = ({ config }) => {
       // axios instance directly (not apiRequest): a 401 here means the DHAN token
       // is bad, it must not trigger the admin session refresh / logout
       const res = await api.post(config.endpoint, {
-        clientId: clientId.trim(),
-        accessToken: accessToken.trim(),
+        ...sourceBody(),
         fromDate: day,
         toDate: last,
         includeEvents: true,
@@ -712,21 +731,37 @@ const BacktestRunPage = ({ config }) => {
 
       {/* Inputs */}
       <Paper withBorder radius="md" p="md" mb="lg">
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: range ? 5 : 4 }} spacing="md">
-          <TextInput
-            label="Dhan Client ID"
-            placeholder="1100xxxxxx"
-            value={clientId}
-            onChange={(e) => setClientId(e.currentTarget.value)}
-            required
-          />
-          <PasswordInput
-            label="Dhan Access Token"
-            placeholder="eyJ0eXAiOi..."
-            value={accessToken}
-            onChange={(e) => setAccessToken(e.currentTarget.value)}
-            required
-          />
+        <Switch
+          mb="md"
+          label="Use Cloudflare data"
+          description={
+            useCf && cfRange
+              ? `Stored 1-min data, no Dhan login needed. Available ${dayjs(cfRange.from).format("DD MMM YYYY")} to ${dayjs(cfRange.to).format("DD MMM YYYY")}.`
+              : "Run on the stored copy of the data instead of calling Dhan (no Dhan login needed)."
+          }
+          checked={useCf}
+          onChange={(e) => setUseCf(e.currentTarget.checked)}
+          disabled={loading}
+        />
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: (range ? 5 : 4) - (useCf ? 2 : 0) }} spacing="md">
+          {!useCf && (
+            <TextInput
+              label="Dhan Client ID"
+              placeholder="1100xxxxxx"
+              value={clientId}
+              onChange={(e) => setClientId(e.currentTarget.value)}
+              required
+            />
+          )}
+          {!useCf && (
+            <PasswordInput
+              label="Dhan Access Token"
+              placeholder="eyJ0eXAiOi..."
+              value={accessToken}
+              onChange={(e) => setAccessToken(e.currentTarget.value)}
+              required
+            />
+          )}
           <DateInput
             label={range ? "From date" : "Date"}
             placeholder="Pick a trading day"
@@ -735,7 +770,7 @@ const BacktestRunPage = ({ config }) => {
             valueFormat="DD MMM YYYY (ddd)"
             defaultDate={yesterday}
             minDate={minDate}
-            maxDate={yesterday}
+            maxDate={maxDate}
             excludeDate={isWeekend}
             required
             clearable
@@ -749,7 +784,7 @@ const BacktestRunPage = ({ config }) => {
               valueFormat="DD MMM YYYY (ddd)"
               defaultDate={date || yesterday}
               minDate={date ? dayjs(date).format("YYYY-MM-DD") : minDate}
-              maxDate={yesterday}
+              maxDate={maxDate}
               excludeDate={isWeekend}
               clearable
             />
@@ -769,7 +804,7 @@ const BacktestRunPage = ({ config }) => {
           </Box>
         )}
         <Text size="xs" c="dimmed" mt="sm">
-          Weekdays up to yesterday{range ? ", up to 92 days per run; leave To date empty for one day with full details (candles, event timeline)" : ""}. Credentials are only sent to the backtest API for this run and are not saved.
+          Weekdays up to yesterday{range ? ", up to 92 days per run; leave To date empty for one day with full details (candles, event timeline)" : ""}. {useCf ? "Cloudflare data needs no credentials." : "Credentials are only sent to the backtest API for this run and are not saved."}
         </Text>
       </Paper>
 
@@ -778,9 +813,9 @@ const BacktestRunPage = ({ config }) => {
         <Paper withBorder radius="md" p="xl" mb="lg">
           <Stack align="center" gap="xs">
             <Loader />
-            <Text fw={500}>Downloading option data from Dhan and simulating the day…</Text>
+            <Text fw={500}>{useCf ? "Loading the stored option data and simulating the day…" : "Downloading option data from Dhan and simulating the day…"}</Text>
             <Text size="sm" c="dimmed">
-              Usually 10–30 seconds (about 42–126 Dhan API calls)
+              {useCf ? "Usually a few seconds" : "Usually 10–30 seconds (about 42–126 Dhan API calls)"}
             </Text>
           </Stack>
         </Paper>
@@ -854,7 +889,7 @@ const BacktestRunPage = ({ config }) => {
               </Badge>
             </Group>
             <Text size="xs" c="dimmed">
-              {result.meta?.apiCalls} Dhan calls · {result.meta?.durationSec}s
+              {result.meta?.apiCalls} {String(result.meta?.dataSource || "").startsWith("Cloudflare") ? "data files" : "Dhan calls"} · {result.meta?.durationSec}s
             </Text>
           </Group>
 

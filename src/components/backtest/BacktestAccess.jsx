@@ -55,7 +55,7 @@ const ManageUsersModal = ({ strategy, onClose, onChanged }) => {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   // rights given to a user when "Allow" is clicked (run = may run the backtest, read = sees saved backtests, write = saves its runs)
-  const [newPerms, setNewPerms] = useState({ can_run: true, can_read: false, can_write: false });
+  const [newPerms, setNewPerms] = useState({ can_run: true, can_read: false, can_write: false, can_cloudflare: false });
 
   const loadUsers = useCallback(async () => {
     try {
@@ -159,6 +159,7 @@ const ManageUsersModal = ({ strategy, onClose, onChanged }) => {
           <Checkbox label="Run" checked={newPerms.can_run} onChange={(e) => setNewPerms({ ...newPerms, can_run: e.currentTarget.checked })} />
           <Checkbox label="Read saved" checked={newPerms.can_read} onChange={(e) => setNewPerms({ ...newPerms, can_read: e.currentTarget.checked })} />
           <Checkbox label="Write (save runs)" checked={newPerms.can_write} onChange={(e) => setNewPerms({ ...newPerms, can_write: e.currentTarget.checked })} />
+          <Checkbox label="Cloudflare access" checked={newPerms.can_cloudflare} onChange={(e) => setNewPerms({ ...newPerms, can_cloudflare: e.currentTarget.checked })} />
         </Group>
 
         {query.trim().length >= 2 && !searching && results.length === 0 && (
@@ -222,6 +223,7 @@ const ManageUsersModal = ({ strategy, onClose, onChanged }) => {
                     <Table.Th ta="center">Run</Table.Th>
                     <Table.Th ta="center">Read</Table.Th>
                     <Table.Th ta="center">Write</Table.Th>
+                    <Table.Th ta="center">Cloudflare</Table.Th>
                     <Table.Th>Allowed on</Table.Th>
                     <Table.Th />
                   </Table.Tr>
@@ -236,6 +238,7 @@ const ManageUsersModal = ({ strategy, onClose, onChanged }) => {
                         ["can_run", "Run backtests"],
                         ["can_read", "See saved backtests"],
                         ["can_write", "Save their backtest runs"],
+                        ["can_cloudflare", "Cloudflare access (Use Cloudflare data)"],
                       ].map(([k, label]) => (
                         <Table.Td key={k} ta="center">
                           <Tooltip label={label}>
