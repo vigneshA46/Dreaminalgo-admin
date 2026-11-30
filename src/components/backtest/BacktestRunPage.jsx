@@ -572,7 +572,7 @@ const BacktestRunPage = ({ config }) => {
   const [clientId, setClientId] = useState("");
   const [accessToken, setAccessToken] = useState("");
   // data from the Cloudflare copy (no Dhan login needed) instead of Dhan; cfRange = the dates it covers
-  const [useCf, setUseCf] = useState(false);
+  const [useCf, setUseCf] = useState(!!config.cloudflareOnly); // a backtest that needs the stored data (futures) starts with it on
   const [cfRange, setCfRange] = useState(null);
   const [date, setDate] = useState(null);
   const [toDate, setToDate] = useState(null);
@@ -592,26 +592,28 @@ const BacktestRunPage = ({ config }) => {
   const [error, setError] = useState(null);
 
   const yesterday = dayjs().subtract(1, "day").format("YYYY-MM-DD");
-  const cfFrom = cfRange?.from ? dayjs(cfRange.from).add(4, "day").format("YYYY-MM-DD") : null;
+  // the dates the stored data covers for this backtest (futures backtests: the futures history)
+  const avail = config.needsFutures ? cfRange?.futures : cfRange;
+  const cfFrom = avail?.from ? dayjs(avail.from).add(4, "day").format("YYYY-MM-DD") : null;
   const minDate = useCf && cfFrom ? cfFrom : dayjs().subtract(5, "year").add(1, "day").format("YYYY-MM-DD");
-  const maxDate = useCf && cfRange?.to && cfRange.to < yesterday ? cfRange.to : yesterday;
+  const maxDate = useCf && avail?.to && avail.to < yesterday ? avail.to : yesterday;
   const isWeekend = (d) => [0, 6].includes(dayjs(d).day());
 
   const optionsOk = !options || !config.optionsValid || config.optionsValid(options);
   const rangeOk = !range || !toDate || !dayjs(toDate).isBefore(dayjs(date), "day"); // no To date = one day
-  const canRun = (useCf ? !!cfRange : clientId.trim() && accessToken.trim()) && date && rangeOk && optionsOk && !loading;
+  const canRun = (useCf ? !!avail : clientId.trim() && accessToken.trim()) && date && rangeOk && optionsOk && !loading;
 
   // switching to Cloudflare data: ask which dates it covers (once)
   useEffect(() => {
     if (!useCf || cfRange) return;
     api
       .get("/api/backtest/cloudflare-range")
-      .then((res) => setCfRange({ from: res.data.from, to: res.data.to }))
+      .then((res) => setCfRange({ from: res.data.from, to: res.data.to, futures: res.data.futures || null }))
       .catch((err) => {
-        setUseCf(false);
+        if (!config.cloudflareOnly) setUseCf(false);
         setError({ status: err.response?.status, message: err.response?.data?.message || "Cloudflare data is not available", errors: [], logs: [] });
       });
-  }, [useCf, cfRange]);
+  }, [useCf, cfRange, config.cloudflareOnly]);
 
   // the credentials part of a request body: the Dhan login, or the Cloudflare switch
   const sourceBody = () => (useCf ? { dataSource: "cloudflare" } : { clientId: clientId.trim(), accessToken: accessToken.trim() });
@@ -743,12 +745,14 @@ const BacktestRunPage = ({ config }) => {
           label="Use Cloudflare data"
           description={
             useCf && cfRange
-              ? `Stored 1-min data, no Dhan login needed. Available ${dayjs(cfRange.from).format("DD MMM YYYY")} to ${dayjs(cfRange.to).format("DD MMM YYYY")}.`
+              ? `${config.needsFutures ? "Stored NIFTY futures and option data (this backtest needs it)." : "Stored 1-min data, no Dhan login needed."} ${
+                  avail ? `Available ${dayjs(avail.from).format("DD MMM YYYY")} to ${dayjs(avail.to).format("DD MMM YYYY")}.` : "No NIFTY futures data is stored yet."
+                }`
               : "Run on the stored copy of the data instead of calling Dhan (no Dhan login needed)."
           }
           checked={useCf}
           onChange={(e) => setUseCf(e.currentTarget.checked)}
-          disabled={loading}
+          disabled={loading || !!config.cloudflareOnly}
         />
         <SimpleGrid cols={{ base: 1, sm: 2, lg: (range ? 5 : 4) - (useCf ? 2 : 0) }} spacing="md">
           {!useCf && (

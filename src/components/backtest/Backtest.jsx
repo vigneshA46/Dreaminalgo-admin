@@ -72,6 +72,22 @@ const strategies = [
     path: "/backtest/nifty-hourly-open-close-touch",
   },
   {
+    title: "nifty_futures_pivot_vwap_option_buying",
+    description:
+      "Low-budget, always 1 lot. 5-min candles of the current-month NIFTY futures with the daily pivot P and the futures' VWAP. CE and PE nearest Rs. 200 picked at 09:20; a close above both buys CE, below both buys PE; exits on a close back through either line. " +
+      "One overall MTM of +/-Rs. 3,000 for the day. Runs on the Cloudflare data only (needs NIFTY futures history).",
+    tags: ["NIFTY", "Futures signals", "Cloudflare data only"],
+    path: "/backtest/nifty-futures-pivot-vwap",
+  },
+  {
+    title: "nifty_first_candle_line_option_buying",
+    description:
+      "NIFTY option buying on 1-minute data with your settings: timeframe, strike (ATM / ITM / OTM), close or tick based SL, day target and day SL on or off (points or rupees). " +
+      "The first candle's close of each option is its reference line; a close above it (with the average price confirming) buys, the lot size grows by one on every new trade of each side. Everything closes at 15:20.",
+    tags: ["NIFTY", "Options", "Custom settings"],
+    path: "/backtest/nifty-first-candle-line",
+  },
+  {
     title: "nifty_bearish_breakout_option_buying",
     description:
       "NIFTY CE + PE, each on one strike priced at or just above 200 at 09:30. Latest bearish 15-min candle marks its high; a tick above high + 4 buys 1 lot, " +
