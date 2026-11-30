@@ -83,7 +83,7 @@ const strategies = [
     title: "nifty_first_candle_line_option_buying",
     description:
       "NIFTY option buying on 1-minute data with your settings: timeframe, strike (ATM / ITM / OTM), close or tick based SL, day target and day SL on or off (points or rupees). " +
-      "The first candle's close of each option is its reference line; a close above it (with the average price confirming) buys, the lot size grows by one on every new trade of each side. Everything closes at 15:20.",
+      "The first candle's close of each option is its reference line; a close above it (with the average price confirming) buys, always 1 lot per trade. Everything closes at 15:20.",
     tags: ["NIFTY", "Options", "Custom settings"],
     path: "/backtest/nifty-first-candle-line",
   },

@@ -11,7 +11,7 @@ export const FIRST_CANDLE_LINE_VIEW = {
   subtitle:
     "NIFTY option buying on 1-minute data. The first NIFTY candle's close gives ATM (shifted by your strike) for CE and PE, traded independently; the close of each option's first candle is its reference line. " +
     "A candle closing above the line with the average price above the line and below the close buys, filled at the next candle. Exit on a candle close below the line or a tick down to it. " +
-    "Re-entries allowed; the lot size grows by one on every new trade of each side. Day target / SL can be switched on or off (points or rupees); everything closes at 15:20. Pick one date or a range.",
+    "Re-entries allowed; always 1 lot per trade. Day target / SL can be switched on or off (points or rupees); everything closes at 15:20. Pick one date or a range.",
   dateRange: true,
   defaultOptions: LINE_DEFAULT_OPTIONS,
   OptionsForm: LineOptionsForm,
