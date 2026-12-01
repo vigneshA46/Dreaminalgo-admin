@@ -11,6 +11,7 @@ export const makeHourlyRangeConfig = ({ title, endpoint, candleMinutes }) => ({
     `NIFTY hourly High / Low (first 5 hours), each traded in the next hour. Touch a line → ${candleMinutes}-min NIFTY close beyond it with ` +
     `line < avg < close → buy ATM CE / PE, 1 lot. SL ${candleMinutes}-min close back through the line. Cycle limits −₹3,500 / +₹5,000, max 2 entries.`,
   endpoint,
+  dateRange: true,
 
   stats: (day, result) => {
     const stopped = (day.cycles || []).filter((c) => c.stoppedBy);

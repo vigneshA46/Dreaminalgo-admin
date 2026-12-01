@@ -11,6 +11,7 @@ const config = {
     "Pivot touch arms it → entry on a candle close above the pivot (avg-price rule) or a tick at pivot + 8. " +
     "Target entry + 10 points, SL candle close below the pivot. 1 lot.",
   endpoint: "/api/backtest/nifty_option_pivot_fixed_target",
+  dateRange: true,
 
   stats: (day, result) => {
     const tick = day.trades.filter(isTickEntry).length;

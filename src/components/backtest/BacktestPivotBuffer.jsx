@@ -7,6 +7,7 @@ const config = {
   title: "nifty_option_pivot_buffer",
   subtitle: "Pivot touch → entry at pivot + 25% of the gap to the next pivot, target entry + 30% of the gap, SL back at the pivot. 1 lot, all tick based.",
   endpoint: "/api/backtest/nifty_option_pivot_buffer",
+  dateRange: true,
 
   stats: (day, result) => [
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
