@@ -27,7 +27,7 @@ export const SdLevelsPanel = ({ day }) => {
               <Group gap="xs" mb={4}>
                 <SideBadge side={s} />
                 <Text size="xs" c="dimmed">
-                  base (09:15 open) {L.base} · 1SD range {L.oneSd} · tick trigger {L.trigger}
+                  base (09:15 open) {L.base}{L.gap ? ` · gap ${L.gap > 0 ? "+" : ""}${L.gap}` : ""} · 1SD range {L.oneSd} · tick trigger {L.trigger}
                 </Text>
               </Group>
               <Table verticalSpacing={3} fz="sm" withColumnBorders>

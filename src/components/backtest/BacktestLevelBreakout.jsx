@@ -2,6 +2,8 @@ import React from "react";
 import { Badge, Group, Paper, SimpleGrid, Table, Tabs, Text } from "@mantine/core";
 import BacktestRunPage, { ExitCell, PriceTime, SideBadge } from "./BacktestRunPage";
 import { inr, pnlColor } from "./backtestUtils";
+import { DayLimitOptionsForm } from "./DayLimitOptionsForm";
+import { DAY_LIMIT_DEFAULT_OPTIONS, dayLimitOptionsValid } from "./dayLimitOptions";
 
 /** One option's levels for the day: buy side (traded) and sell side (reference). */
 const LevelsTable = ({ side, L, trades }) => {
@@ -14,7 +16,7 @@ const LevelsTable = ({ side, L, trades }) => {
           <Text fw={600}>Levels</Text>
         </Group>
         <Text size="xs" c="dimmed">
-          prev H {L.prevHigh} · L {L.prevLow} · open {L.open} · range {L.range}
+          prev H {L.prevHigh} · L {L.prevLow} · open {L.open}{L.gap ? ` (gap ${L.gap > 0 ? "+" : ""}${L.gap})` : ""} · range {L.range}
         </Text>
       </Group>
       <Table verticalSpacing={4} fz="sm" withColumnBorders>
@@ -187,9 +189,12 @@ const config = {
   title: "nifty_option_level_breakout",
   subtitle:
     "ATM from NIFTY 09:15 close. range = prev-day (H − L) × 26.11%, buy above = open + range, T1–T11 every range. " +
-    "5-min close above buy above → buy 1 lot. The only exit is the Supertrend (10, 3) of the option's 5-min chart turning sell (square off 15:14). Pick one date or a range; a range shows overall analysis with one dropdown per day.",
+    "5-min close above buy above → buy 1 lot. The only exit is the Supertrend (10, 3) of the option's 5-min chart turning sell (square off 15:14). Optional day MTM target / SL (points or rupees) and an option-gap shift of every level. Pick one date or a range; a range shows overall analysis with one dropdown per day.",
   endpoint: "/api/backtest/nifty_option_level_breakout",
   dateRange: true,
+  defaultOptions: DAY_LIMIT_DEFAULT_OPTIONS,
+  OptionsForm: DayLimitOptionsForm,
+  optionsValid: dayLimitOptionsValid,
 
   stats: (day, result) => [
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
