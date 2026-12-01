@@ -39,6 +39,7 @@ import BacktestHourlyOpenClose from './components/backtest/BacktestHourlyOpenClo
 import BacktestFuturesPivotVwap from './components/backtest/BacktestFuturesPivotVwap';
 import BacktestFirstCandleLine from './components/backtest/BacktestFirstCandleLine';
 import BacktestRsiEmaCrossover from './components/backtest/BacktestRsiEmaCrossover';
+import BacktestRangeLinesSelling from './components/backtest/BacktestRangeLinesSelling';
 import BacktestBearishBreakout from './components/backtest/BacktestBearishBreakout';
 import BacktestHullMa from './components/backtest/BacktestHullMa';
 import BacktestEmaRetest from './components/backtest/BacktestEmaRetest';
@@ -99,6 +100,7 @@ function App() {
           <Route path='backtest/nifty-futures-pivot-vwap' element={<BacktestFuturesPivotVwap/>} />
           <Route path='backtest/nifty-first-candle-line' element={<BacktestFirstCandleLine/>} />
           <Route path='backtest/nifty-rsi-ema-crossover' element={<BacktestRsiEmaCrossover/>} />
+          <Route path='backtest/nifty-range-lines-selling' element={<BacktestRangeLinesSelling/>} />
           <Route path='backtest/nifty-bearish-breakout-option-buying' element={<BacktestBearishBreakout/>} />
           <Route path='backtest/nifty-hull-ma-option-buying' element={<BacktestHullMa/>} />
           <Route path='backtest/nifty-ema-crossover-retest-option-buying' element={<BacktestEmaRetest/>} />

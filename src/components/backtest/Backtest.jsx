@@ -95,6 +95,13 @@ const strategies = [
     path: "/backtest/nifty-rsi-ema-crossover",
   },
   {
+    title: "nifty_range_lines_option_selling",
+    description:
+      "NIFTY option SELLING from the top / bottom lines of the 09:55-10:00 candle. CE = ATM - 400, PE = ATM + 400 (strike is an input). An index close above the top line (with the average confirming) sells PE, below the bottom line sells CE; bought back when the index closes back over its line. Profit lock (SL 15 / TSL 30 / step 10) and a day target of 38 points, all inputs.",
+    tags: ["NIFTY", "Options", "Selling", "Custom settings"],
+    path: "/backtest/nifty-range-lines-selling",
+  },
+  {
     title: "nifty_bearish_breakout_option_buying",
     description:
       "NIFTY CE + PE, each on one strike priced at or just above 200 at 09:30. Latest bearish 15-min candle marks its high; a tick above high + 4 buys 1 lot, " +
