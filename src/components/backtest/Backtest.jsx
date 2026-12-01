@@ -88,6 +88,13 @@ const strategies = [
     path: "/backtest/nifty-first-candle-line",
   },
   {
+    title: "nifty_rsi_ema_crossover_option_buying",
+    description:
+      "NIFTY option buying, CE and PE on their own charts. Strike at 09:16 by LTP (nearest 180 by default) or ATM / ITM. After a fresh EMA 9 over EMA 21 crossover, a candle close with RSI above 50 buys 1 lot, once per crossover and only before the reverse crossover. Per-trade target / SL in points (20 / 20), trades per day, day MTM target / SL.",
+    tags: ["NIFTY", "Options", "EMA + RSI", "Custom settings"],
+    path: "/backtest/nifty-rsi-ema-crossover",
+  },
+  {
     title: "nifty_bearish_breakout_option_buying",
     description:
       "NIFTY CE + PE, each on one strike priced at or just above 200 at 09:30. Latest bearish 15-min candle marks its high; a tick above high + 4 buys 1 lot, " +
