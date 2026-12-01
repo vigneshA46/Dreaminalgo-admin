@@ -206,6 +206,19 @@ export const LineOptionsForm = ({ value, onChange, disabled }) => {
         <Stack gap={4}>
           <Group justify="space-between" wrap="nowrap">
             <Text size="sm" fw={500}>
+              Points entry
+            </Text>
+            <Switch size="sm" checked={value.pointEntry.enabled} onChange={(e) => set("pointEntry", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Enable points entry" />
+          </Group>
+          <NumberInput value={value.pointEntry.value} onChange={(v) => set("pointEntry", { value: v })} min={0.5} step={0.5} decimalScale={2} disabled={disabled || !value.pointEntry.enabled} aria-label="Entry points above the line" error={value.pointEntry.enabled && !(Number(value.pointEntry.value) > 0) ? "Above 0" : null} />
+          <Text size="xs" c="dimmed">
+            {value.pointEntry.enabled ? `Buys on the first tick ${value.pointEntry.value} points above the line (no candle-close rule).` : "Off: buys on the next candle after a close above the line."}
+          </Text>
+        </Stack>
+
+        <Stack gap={4}>
+          <Group justify="space-between" wrap="nowrap">
+            <Text size="sm" fw={500}>
               Trade target
             </Text>
             <Switch size="sm" checked={value.tradeTarget.enabled} onChange={(e) => set("tradeTarget", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Enable trade target" />

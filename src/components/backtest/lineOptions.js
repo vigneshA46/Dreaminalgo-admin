@@ -16,6 +16,7 @@ export const LINE_DEFAULT_OPTIONS = {
   tradeTarget: { enabled: false, kind: "fixed", unit: "points", value: 5 },
   reentry: true,
   rearm: false,
+  pointEntry: { enabled: false, value: 8 },
   lotIncrease: { enabled: false, value: 1 },
   lotIncreaseEvery: { enabled: false, value: 1 },
 };
@@ -39,6 +40,7 @@ export const lineOptionsValid = (o) => {
   const whole = (v, min, max) => Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max;
   return (
     LINE_LIMITS.every(([k]) => !o[k].enabled || Number(o[k].value) > 0) &&
+    (!o.pointEntry.enabled || Number(o.pointEntry.value) > 0) &&
     (o.strikeMode !== "ltp" || Number(o.ltpValue) > 0) &&
     whole(o.startLot, 1, 100) &&
     whole(o.resetLot, 1, 100) &&
