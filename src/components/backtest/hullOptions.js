@@ -6,6 +6,8 @@ export const HULL_DEFAULT_OPTIONS = {
   strike: "ITM1",
   dayTarget: { enabled: false, value: 5000 },
   daySl: { enabled: false, value: 3000 },
+  tradeTarget: { enabled: false, value: 20 }, // option points from the entry price
+  tradeSl: { enabled: false, value: 10 },
 };
 
 export const HULL_TIMEFRAMES = [1, 3, 5, 15];
@@ -18,5 +20,11 @@ export const HULL_LIMITS = [
   ["daySl", "Day MTM SL", "Stop for the day at this loss (realised + open)"],
 ];
 
+// per-trade limits, in option points from the entry price (only the Hull MA strategy has them)
+export const HULL_TRADE_LIMITS = [
+  ["tradeTarget", "Trade target (points)", "Close the trade at this many points of profit"],
+  ["tradeSl", "Trade SL (points)", "Close the trade at this many points of loss"],
+];
+
 /** Enabled limits need a value above 0. */
-export const hullOptionsValid = (o) => HULL_LIMITS.every(([k]) => !o[k].enabled || Number(o[k].value) > 0);
+export const hullOptionsValid = (o) => [...HULL_LIMITS, ...HULL_TRADE_LIMITS].every(([k]) => !o[k] || !o[k].enabled || Number(o[k].value) > 0);

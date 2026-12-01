@@ -10,7 +10,7 @@ const config = {
   title: "nifty_hull_ma_option_buying",
   subtitle:
     "Hull MA 24 on NIFTY candles (your timeframe). The colour at 09:30 is the starting colour; every later candle close with a new colour is a signal — " +
-    "green buys CE, red buys PE (ATM or ITM1–ITM5 from that candle's close), and the other side is closed. 1 lot, optional day MTM target and day MTM SL, square off 15:14. Pick one date or a range; a range shows overall analysis with one dropdown per day.",
+    "green buys CE, red buys PE (ATM or ITM1–ITM5 from that candle's close), and the other side is closed. 1 lot, optional per-trade target / SL (option points; flat until the next colour change), optional day MTM target and day MTM SL, square off 15:14. Pick one date or a range; a range shows overall analysis with one dropdown per day.",
   endpoint: "/api/backtest/nifty_hull_ma_option_buying",
   dateRange: true,
   defaultOptions: HULL_DEFAULT_OPTIONS,
@@ -21,7 +21,7 @@ const config = {
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
     { label: "CE P&L", value: inr(day.ce.pnl), color: pnlColor(day.ce.pnl) },
     { label: "PE P&L", value: inr(day.pe.pnl), color: pnlColor(day.pe.pnl) },
-    { label: "Trades", value: day.totalTrades, sub: `${day.flips} colour change${day.flips === 1 ? "" : "s"}` },
+    { label: "Trades", value: day.totalTrades, sub: `${day.flips} colour change${day.flips === 1 ? "" : "s"}${day.tradeTargets || day.tradeStops ? ` · ${day.tradeTargets} target · ${day.tradeStops} SL` : ""}` },
     {
       label: "Win rate",
       value: `${result.summary?.winRatePct ?? 0}%`,

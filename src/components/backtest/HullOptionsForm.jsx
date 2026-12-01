@@ -1,6 +1,6 @@
 import React from "react";
 import { Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text } from "@mantine/core";
-import { HULL_LIMITS, HULL_STRIKES, HULL_TIMEFRAMES } from "./hullOptions";
+import { HULL_LIMITS, HULL_STRIKES, HULL_TIMEFRAMES, HULL_TRADE_LIMITS } from "./hullOptions";
 
 /** Settings for nifty_hull_ma_option_buying: candle timeframe, strike, day MTM target and day MTM SL. */
 export const HullOptionsForm = ({ value, onChange, disabled, strikes = HULL_STRIKES, timeframeHint = "NIFTY candles the Hull MA 24 is drawn on.", showStrike = true }) => {
@@ -70,6 +70,38 @@ export const HullOptionsForm = ({ value, onChange, disabled, strikes = HULL_STRI
               aria-label={label}
               error={value[key].enabled && !(Number(value[key].value) > 0) ? "Enter an amount" : null}
             />
+          </Stack>
+        ))}
+
+        {HULL_TRADE_LIMITS.filter(([key]) => value[key]).map(([key, label, hint]) => (
+          <Stack key={key} gap={4}>
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" fw={500}>
+                {label}
+              </Text>
+              <Switch
+                size="sm"
+                checked={value[key].enabled}
+                onChange={(e) => set(key, { enabled: e.currentTarget.checked })}
+                disabled={disabled}
+                aria-label={`Enable ${label}`}
+              />
+            </Group>
+            <NumberInput
+              value={value[key].value}
+              onChange={(v) => set(key, { value: v })}
+              disabled={disabled || !value[key].enabled}
+              min={0.5}
+              step={1}
+              decimalScale={2}
+              leftSection="pts"
+              placeholder={hint}
+              aria-label={label}
+              error={value[key].enabled && !(Number(value[key].value) > 0) ? "Enter an amount" : null}
+            />
+            <Text size="xs" c="dimmed">
+              {hint}; stays flat until the next colour change.
+            </Text>
           </Stack>
         ))}
       </SimpleGrid>
