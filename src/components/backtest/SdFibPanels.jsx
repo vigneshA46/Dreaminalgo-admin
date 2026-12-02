@@ -3,7 +3,7 @@ import { Badge, Group, Paper, SimpleGrid, Table, Tabs, Text } from "@mantine/cor
 import { SideBadge } from "./BacktestRunPage";
 import { inr, pnlColor } from "./backtestUtils";
 
-/** The day's volatility numbers (sheet method) and the 15 levels of each option; only BUY ABOVE trades. */
+/** The day's volatility numbers (sheet method) and the 15 levels of each option; only the chosen entry level trades. */
 export const SdLevelsPanel = ({ day }) => {
   const v = day.volatility;
   if (!v || !day.levels?.CE) return null;
@@ -81,10 +81,10 @@ export const SdSupertrendPanel = ({ supertrend, trades = [] }) => {
   return (
     <Paper withBorder radius="md" p="md">
       <Text fw={600} mb={2}>
-        Supertrend (10, 3)
+        Supertrend ({supertrend.params?.period ?? 10}, {supertrend.params?.factor ?? 3})
       </Text>
       <Text size="xs" c="dimmed" mb="sm">
-        5-min candles of each option. Entries need the trend on buy; the exit is the trend turning sell on a candle close (filled at the next tick).
+        {supertrend.params?.tf ?? 5}-min candles of each option. Entries need the trend on buy; the exit is the trend turning sell on a candle close (filled at the next tick).
         {supertrend.warmup?.CE ? ` Warmed up on ${supertrend.warmup.CE.candles} (CE) / ${supertrend.warmup.PE?.candles ?? 0} (PE) previous-day candles.` : ""}
       </Text>
       <Tabs defaultValue="CE" keepMounted={false}>

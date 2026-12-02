@@ -3,24 +3,24 @@ import { Badge, Text } from "@mantine/core";
 import BacktestRunPage, { ExitCell, PriceTime, SideBadge } from "./BacktestRunPage";
 import { SdLevelsPanel, SdSupertrendPanel } from "./SdFibPanels";
 import { inr, pnlColor } from "./backtestUtils";
-import { DayLimitOptionsForm } from "./DayLimitOptionsForm";
-import { DAY_LIMIT_DEFAULT_OPTIONS, dayLimitOptionsValid } from "./dayLimitOptions";
+import { SdFibOptionsForm } from "./SdFibOptionsForm";
+import { SDFIB_DEFAULT_OPTIONS, sdFibOptionsValid } from "./sdFibOptions";
 
 const config = {
   title: "nifty_sd_fib_buy_above_st",
   subtitle:
-    "NIFTY ATM CE and PE of the day, each on its own. Levels come from a one-year NIFTY daily volatility (average + 1 SD of the daily log returns) × the option's 09:15 open; only BUY ABOVE (0.2611 × the 1SD range) trades, the other 14 levels are reference. Entry: a tick through BUY ABOVE + 8 or a 5-min close above it, with the option's Supertrend (10, 3) bullish and BUY ABOVE armed. Only exits: Supertrend bearish on a 5-min close, and 15:14. 1 lot, re-entries allowed; optional day MTM target / SL (points or rupees) and an option-gap shift of every level. Pick one date or a range.",
+    "NIFTY ATM CE and PE of the day, each on its own. Levels come from a one-year NIFTY daily volatility (average + 1 SD of the daily log returns) × the option's 09:15 open; only BUY ABOVE (0.2611 × the 1SD range) trades, the other 14 levels are reference. Entry: a close above the chosen level (BUY ABOVE by default; any of the 15) on the entry timeframe, plus a tick through BUY ABOVE + 8, with the option's Supertrend bullish; optional retest of the level. Only exits: Supertrend bearish on a close of the exit timeframe, and 15:14. Inputs: entry / exit timeframes, Supertrend scale, strike (ATM / ITM / OTM or by LTP at 09:16), entry level, retest, day MTM target / SL and an option-gap shift. 1 lot, re-entries allowed. Pick one date or a range.",
   endpoint: "/api/backtest/nifty_sd_fib_buy_above_st",
   dateRange: true,
-  defaultOptions: DAY_LIMIT_DEFAULT_OPTIONS,
-  OptionsForm: DayLimitOptionsForm,
-  optionsValid: dayLimitOptionsValid,
+  defaultOptions: SDFIB_DEFAULT_OPTIONS,
+  OptionsForm: SdFibOptionsForm,
+  optionsValid: sdFibOptionsValid,
 
   stats: (day, result) => [
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
     { label: "CE P&L", value: inr(day.ce.pnl), color: pnlColor(day.ce.pnl) },
     { label: "PE P&L", value: inr(day.pe.pnl), color: pnlColor(day.pe.pnl) },
-    { label: "Trades", value: day.totalTrades, sub: `${day.tickEntries} tick · ${day.candleEntries} candle entr${day.tickEntries + day.candleEntries === 1 ? "y" : "ies"}` },
+    { label: "Trades", value: day.totalTrades, sub: `${day.tickEntries} tick · ${day.candleEntries} candle${day.retestEntries ? ` · ${day.retestEntries} retest` : ""}` },
     {
       label: "Win rate",
       value: `${result.summary?.winRatePct ?? 0}%`,
@@ -38,11 +38,11 @@ const config = {
       header: "Entry type",
       render: (t) => (
         <>
-          <Badge size="xs" variant="light" color={t.entryType === "TICK" ? "grape" : "blue"}>
+          <Badge size="xs" variant="light" color={t.entryType === "TICK" ? "grape" : t.entryType === "RETEST" ? "orange" : "blue"}>
             {t.entryType}
           </Badge>
           <Text size="xs" c="dimmed">
-            BUY ABOVE {t.buyAbove}
+            {t.levelName ?? "BUY ABOVE"} {t.levelPrice ?? t.buyAbove}
           </Text>
         </>
       ),
