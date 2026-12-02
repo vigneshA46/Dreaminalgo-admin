@@ -272,6 +272,51 @@ const toggleCustomExit = async (user, enabled) => {
   }
 };
 
+const [marketDataLoadingId, setMarketDataLoadingId] = useState(null);
+
+const toggleMarketData = async (user, enabled) => {
+  if (marketDataLoadingId) return;
+
+  try {
+    setMarketDataLoadingId(user.id);
+
+    await apiRequest(
+      "PATCH",
+      "/api/users/market-data",
+      {
+        user_id: user.id,
+        action: enabled ? "activate" : "deactivate",
+      }
+    );
+
+    setusers((prev) =>
+      prev.map((u) =>
+        u.id === user.id
+          ? { ...u, ismarketdataallowed: enabled }
+          : u
+      )
+    );
+
+    notifications.show({
+      title: enabled ? "Market Charts Enabled" : "Market Charts Disabled",
+      message: `Market charts ${enabled ? "enabled" : "disabled"} for ${user.fullname}`,
+      color: "green",
+    });
+
+  } catch (err) {
+    console.log(err);
+
+    notifications.show({
+      title: "Update Failed",
+      message: err.message || "Failed to update market charts access",
+      color: "red",
+    });
+
+  } finally {
+    setMarketDataLoadingId(null);
+  }
+};
+
 const filteredUsers = useMemo(() => {
   const query = search.trim().toLowerCase();
 
@@ -610,6 +655,7 @@ const filteredUsers = useMemo(() => {
                      <Table.Th>Status</Table.Th>
                       <Table.Th>Remarks</Table.Th>
                      <Table.Th style={{ whiteSpace: "nowrap" }}>Custom Exit</Table.Th>
+                    <Table.Th style={{ whiteSpace: "nowrap" }}>Market Charts</Table.Th>
                    </Table.Tr>
                  </Table.Thead>
                  <Table.Tbody>
@@ -683,6 +729,15 @@ const filteredUsers = useMemo(() => {
       disabled={customExitLoadingId === user.id}
       onChange={(e) => toggleCustomExit(user, e.currentTarget.checked)}
       label={user.iscustomexit ? "Active" : "Inactive"}
+    />
+  </Table.Td>
+  <Table.Td>
+    <Switch
+      color="dark"
+      checked={!!user.ismarketdataallowed}
+      disabled={marketDataLoadingId === user.id}
+      onChange={(e) => toggleMarketData(user, e.currentTarget.checked)}
+      label={user.ismarketdataallowed ? "Enabled" : "Disabled"}
     />
   </Table.Td>
       </Table.Tr>
