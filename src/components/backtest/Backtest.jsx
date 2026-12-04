@@ -7,10 +7,10 @@ import BacktestAccess from "./BacktestAccess";
 // one card per strategy that has a backtest API
 const strategies = [
   {
-    title: "pivot_cumulative_option_buying",
+    title: "Pivot_based_buying_strategy",
     description:
-      "NIFTY CE + PE option buying on previous-day pivot levels (P, R1–R3, S1–S3). " +
-      "Cumulative ₹3,250 side target, lots 2 → 15 (+1 lot on every 2nd SL in a row), strike change outside 170–280. Date range, candle timeframe (1 / 3 / 5 / 15 min) and day MTM target / SL (each on or off, SL default −₹13,000).",
+      "NIFTY CE + PE option buying on pivot levels (P, R1–R3, S1–S3) of the previous day or the day before, on the option charts or on the NIFTY chart (close above a pivot buys a CE, below buys a PE). " +
+      "Strike by ATM / ITM / LTP, buffer entry, close / tick stop, per-trade SL and target, cumulative side target, lots with +N after every M stops, trailing (points / money / Heikin Ashi), EMA / VWAP confirmation, re-arm and day MTM limits. Defaults = the old cumulative strategy.",
     tags: ["NIFTY", "Options", "1-min data"],
     path: "/backtest/pivot-cumulative-option-buying",
   },
