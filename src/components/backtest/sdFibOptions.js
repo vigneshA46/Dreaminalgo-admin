@@ -13,8 +13,11 @@ export const SDFIB_DEFAULT_OPTIONS = {
   ltpMode: "nearest", // nearest | above | below
   ltpValue: 100,
   entryLevel: "BUY ABOVE",
-  tickEntry: true,
+  candleEntry: true, // enter on a candle close above the level
+  tickEntry: true, // enter on a tick at level + 8 (not with the retest)
+  targetLevel: "off", // off | a level above the entry level: reached = trade closed, that option done for the day
   retest: false,
+  skipWeekdays: [], // weekdays with no trades
 };
 
 export const SDFIB_TIMEFRAMES = [1, 3, 5, 15];
@@ -36,6 +39,9 @@ export const SDFIB_LTP_MODES = [
 
 export const sdFibOptionsValid = (o) =>
   dayLimitOptionsValid(o) &&
+  !(Array.isArray(o.skipWeekdays) && o.skipWeekdays.length >= 5) &&
+  (o.targetLevel === "off" || SDFIB_LEVELS.indexOf(o.targetLevel) > SDFIB_LEVELS.indexOf(o.entryLevel)) &&
+  (o.retest ? o.candleEntry : o.candleEntry || o.tickEntry) &&
   Number.isInteger(Number(o.stPeriod)) && Number(o.stPeriod) >= 1 && Number(o.stPeriod) <= 100 &&
   Number(o.stFactor) > 0 && Number(o.stFactor) <= 20 &&
   (o.strikeMode !== "ltp" || Number(o.ltpValue) > 0);

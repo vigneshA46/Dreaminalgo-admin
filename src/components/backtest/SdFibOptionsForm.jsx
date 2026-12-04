@@ -1,5 +1,6 @@
 import React from "react";
 import { Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text } from "@mantine/core";
+import { SkipWeekdaysField } from "./SkipWeekdaysField";
 import { DayLimitOptionsForm } from "./DayLimitOptionsForm";
 import { SDFIB_LEVELS, SDFIB_LTP_MODES, SDFIB_STRIKE_GROUPS, SDFIB_TIMEFRAMES } from "./sdFibOptions";
 
@@ -121,18 +122,25 @@ export const SdFibOptionsForm = ({ value, onChange, disabled }) => {
             <Text size="sm" fw={500}>
               Entry trigger level
             </Text>
-            <Select value={value.entryLevel} onChange={(v) => v && onChange({ ...value, entryLevel: v })} data={SDFIB_LEVELS} allowDeselect={false} disabled={disabled} aria-label="Entry trigger level" searchable />
+            <Select value={value.entryLevel} onChange={(v) => v && onChange({ ...value, entryLevel: v, ...(value.targetLevel !== "off" && SDFIB_LEVELS.indexOf(value.targetLevel) <= SDFIB_LEVELS.indexOf(v) ? { targetLevel: "off" } : {}) })} data={SDFIB_LEVELS} allowDeselect={false} disabled={disabled} aria-label="Entry trigger level" searchable />
             <Text size="xs" c="dimmed">
               Enters when a candle of the entry timeframe closes above this level after trading below it.
             </Text>
-            {value.entryLevel === "BUY ABOVE" && !value.retest && (
-              <Group justify="space-between" wrap="nowrap" mt={4}>
-                <Text size="sm" fw={500}>
-                  Also enter on a tick at level + 8
-                </Text>
-                <Switch size="sm" checked={value.tickEntry} onChange={(e) => onChange({ ...value, tickEntry: e.currentTarget.checked })} disabled={disabled} aria-label="Tick entry" />
-              </Group>
-            )}
+            <Group justify="space-between" wrap="nowrap" mt={4}>
+              <Text size="sm" fw={500}>
+                Enter on a candle close
+              </Text>
+              <Switch size="sm" checked={value.candleEntry} onChange={(e) => onChange({ ...value, candleEntry: e.currentTarget.checked })} disabled={disabled || value.retest || !value.tickEntry} aria-label="Candle close entry" />
+            </Group>
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" fw={500}>
+                Enter on a tick at level + 8
+              </Text>
+              <Switch size="sm" checked={value.tickEntry && !value.retest} onChange={(e) => onChange({ ...value, tickEntry: e.currentTarget.checked })} disabled={disabled || value.retest || (!value.candleEntry && value.tickEntry)} aria-label="Tick entry" />
+            </Group>
+            <Text size="xs" c="dimmed">
+              {value.retest ? "The tick entry is off while the retest is on." : "At least one of the two stays on."}
+            </Text>
           </Stack>
 
           <Stack gap={4}>
@@ -140,7 +148,7 @@ export const SdFibOptionsForm = ({ value, onChange, disabled }) => {
               <Text size="sm" fw={500}>
                 Retest required
               </Text>
-              <Switch size="sm" checked={value.retest} onChange={(e) => onChange({ ...value, retest: e.currentTarget.checked })} disabled={disabled} aria-label="Retest required" />
+              <Switch size="sm" checked={value.retest} onChange={(e) => onChange({ ...value, retest: e.currentTarget.checked, ...(e.currentTarget.checked ? { candleEntry: true } : {}) })} disabled={disabled} aria-label="Retest required" />
             </Group>
             <Text size="xs" c="dimmed">
               {value.retest
@@ -148,6 +156,26 @@ export const SdFibOptionsForm = ({ value, onChange, disabled }) => {
                 : "Off: enters right after the close above the level."}
             </Text>
           </Stack>
+
+          <Stack gap={4}>
+            <Text size="sm" fw={500}>
+              Target level
+            </Text>
+            <Select
+              value={value.targetLevel}
+              onChange={(v) => v && onChange({ ...value, targetLevel: v })}
+              data={[{ value: "off", label: "No target" }, ...SDFIB_LEVELS.map((l, i) => ({ value: l, label: l, disabled: i <= SDFIB_LEVELS.indexOf(value.entryLevel) }))]}
+              allowDeselect={false}
+              disabled={disabled}
+              aria-label="Target level"
+              error={value.targetLevel !== "off" && SDFIB_LEVELS.indexOf(value.targetLevel) <= SDFIB_LEVELS.indexOf(value.entryLevel) ? "Pick a level above the entry level" : null}
+            />
+            <Text size="xs" c="dimmed">
+              A tick at or above this level closes the trade; that option (CE or PE) is not traded again that day.
+            </Text>
+          </Stack>
+
+          <SkipWeekdaysField value={value.skipWeekdays} onChange={(skipWeekdays) => onChange({ ...value, skipWeekdays })} disabled={disabled} />
         </SimpleGrid>
       </Paper>
 
