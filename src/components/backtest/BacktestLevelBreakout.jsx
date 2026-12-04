@@ -2,8 +2,8 @@ import React from "react";
 import { Badge, Group, Paper, SimpleGrid, Table, Tabs, Text } from "@mantine/core";
 import BacktestRunPage, { ExitCell, PriceTime, SideBadge } from "./BacktestRunPage";
 import { inr, pnlColor } from "./backtestUtils";
-import { DayLimitOptionsForm } from "./DayLimitOptionsForm";
-import { DAY_LIMIT_DEFAULT_OPTIONS, dayLimitOptionsValid } from "./dayLimitOptions";
+import { LevelBreakoutOptionsForm } from "./LevelBreakoutOptionsForm";
+import { LEVEL_BREAKOUT_DEFAULT_OPTIONS, levelBreakoutOptionsValid } from "./levelBreakoutOptions";
 
 /** One option's levels for the day: buy side (traded) and sell side (reference). */
 const LevelsTable = ({ side, L, trades }) => {
@@ -60,7 +60,7 @@ const LevelsTable = ({ side, L, trades }) => {
 };
 
 
-/** The option's 5-min candles with the Supertrend (10, 3) value and trend, flips, and the trades on their candles. */
+/** The option's candles with the Supertrend value and trend, flips, and the trades on their candles. */
 const SupertrendPanel = ({ supertrend, trades = [] }) => {
   if (!supertrend?.CE?.length) return null;
   const marks = (side, c) => {
@@ -74,10 +74,10 @@ const SupertrendPanel = ({ supertrend, trades = [] }) => {
   return (
     <Paper withBorder radius="md" p="md">
       <Text fw={600} mb={2}>
-        Supertrend (10, 3)
+        Supertrend ({supertrend.params?.period ?? 10}, {supertrend.params?.factor ?? 3})
       </Text>
       <Text size="xs" c="dimmed" mb="sm">
-        5-min candles of each option. The only exit is the trend turning from buy to sell on a candle close; the filled price is the next tick.
+        {supertrend.params?.tf ?? 5}-min candles of each option. The only Supertrend exit is the trend turning from buy to sell on a candle close; the filled price is the next tick.
         {supertrend.warmup?.CE ? ` Warmed up on ${supertrend.warmup.CE.candles} (CE) / ${supertrend.warmup.PE?.candles ?? 0} (PE) previous-day candles.` : ""}
       </Text>
       <Tabs defaultValue="CE" keepMounted={false}>
@@ -188,13 +188,14 @@ const TargetsReachedPanel = ({ byTargetsHit }) => {
 const config = {
   title: "nifty_option_level_breakout",
   subtitle:
-    "ATM from NIFTY 09:15 close. range = prev-day (H − L) × 26.11%, buy above = open + range, T1–T11 every range. " +
-    "5-min close above buy above → buy 1 lot. The only exit is the Supertrend (10, 3) of the option's 5-min chart turning sell (square off 15:14). Optional day MTM target / SL (points or rupees) and an option-gap shift of every level. Pick one date or a range; a range shows overall analysis with one dropdown per day.",
+    "NIFTY CE + PE, one strike each fixed all day (ATM / ITM / OTM or by premium, picked at 09:16). range = prev-day (H − L) × 26.11%, buy above = open + range, T1–T11 every range. " +
+    "Settings: entry and exit timeframes, Supertrend scale, entry level (buy above or T1–T11), candle-close and / or tick (level + 8) entry, retest, target level (reached = that option is done for the day), no-trade weekdays, day MTM target / SL and an option-gap shift. " +
+    "Exit: the option's Supertrend turning sell (square off 15:14). Pick one date or a range; a range shows overall analysis with one dropdown per day.",
   endpoint: "/api/backtest/nifty_option_level_breakout",
   dateRange: true,
-  defaultOptions: DAY_LIMIT_DEFAULT_OPTIONS,
-  OptionsForm: DayLimitOptionsForm,
-  optionsValid: dayLimitOptionsValid,
+  defaultOptions: LEVEL_BREAKOUT_DEFAULT_OPTIONS,
+  OptionsForm: LevelBreakoutOptionsForm,
+  optionsValid: levelBreakoutOptionsValid,
 
   stats: (day, result) => [
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
@@ -206,7 +207,7 @@ const config = {
       value: `${result.summary?.winRatePct ?? 0}%`,
       sub: `avg win ${inr(result.summary?.avgWin)} · avg loss ${inr(result.summary?.avgLoss)}`,
     },
-    { label: "ATM strike", value: day.atmStrike ?? "-", sub: `NIFTY ${day.niftyAtSelect ?? "-"} at 09:15 close` },
+    { label: "Strikes", value: `${day.strikes?.CE ?? day.atmStrike ?? "-"} / ${day.strikes?.PE ?? day.atmStrike ?? "-"}`, sub: `CE / PE · NIFTY ${day.niftyAtSelect ?? "-"} at 09:15 close` },
   ],
 
   tradeColumns: [
@@ -214,7 +215,19 @@ const config = {
     { header: "Strike", render: (t) => <Text size="sm" fw={600}>{t.strike}</Text> },
     { header: "Entry", render: (t) => <PriceTime price={t.entryPrice} time={t.entryTime} /> },
     { header: "Exit", render: (t) => <PriceTime price={t.exitPrice} time={t.exitTime} /> },
-    { header: "Buy above", render: (t) => t.buyAbove },
+    {
+      header: "Entry type",
+      render: (t) => (
+        <>
+          <Badge size="xs" variant="light" color={t.entryType === "TICK" ? "grape" : t.entryType === "RETEST" ? "orange" : "blue"}>
+            {t.entryType ?? "CANDLE"}
+          </Badge>
+          <Text size="xs" c="dimmed">
+            {t.levelName ?? "BUY ABOVE"} {t.levelPrice ?? t.buyAbove}
+          </Text>
+        </>
+      ),
+    },
     {
       header: "Supertrend",
       render: (t) => (

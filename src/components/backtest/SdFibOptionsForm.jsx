@@ -4,8 +4,8 @@ import { SkipWeekdaysField } from "./SkipWeekdaysField";
 import { DayLimitOptionsForm } from "./DayLimitOptionsForm";
 import { SDFIB_LEVELS, SDFIB_LTP_MODES, SDFIB_STRIKE_GROUPS, SDFIB_TIMEFRAMES } from "./sdFibOptions";
 
-/** Settings for nifty_sd_fib_buy_above_st: timeframes, Supertrend, strike, entry level, retest, then the day limits. */
-export const SdFibOptionsForm = ({ value, onChange, disabled }) => {
+/** Settings for nifty_sd_fib_buy_above_st (and nifty_option_level_breakout with its own `levels`): timeframes, Supertrend, strike, entry level, retest, then the day limits. */
+export const SdFibOptionsForm = ({ value, onChange, disabled, levels = SDFIB_LEVELS }) => {
   const tfData = SDFIB_TIMEFRAMES.map((t) => ({ label: `${t}m`, value: String(t) }));
 
   return (
@@ -122,7 +122,7 @@ export const SdFibOptionsForm = ({ value, onChange, disabled }) => {
             <Text size="sm" fw={500}>
               Entry trigger level
             </Text>
-            <Select value={value.entryLevel} onChange={(v) => v && onChange({ ...value, entryLevel: v, ...(value.targetLevel !== "off" && SDFIB_LEVELS.indexOf(value.targetLevel) <= SDFIB_LEVELS.indexOf(v) ? { targetLevel: "off" } : {}) })} data={SDFIB_LEVELS} allowDeselect={false} disabled={disabled} aria-label="Entry trigger level" searchable />
+            <Select value={value.entryLevel} onChange={(v) => v && onChange({ ...value, entryLevel: v, ...(value.targetLevel !== "off" && levels.indexOf(value.targetLevel) <= levels.indexOf(v) ? { targetLevel: "off" } : {}) })} data={levels} allowDeselect={false} disabled={disabled} aria-label="Entry trigger level" searchable />
             <Text size="xs" c="dimmed">
               Enters when a candle of the entry timeframe closes above this level after trading below it.
             </Text>
@@ -164,11 +164,11 @@ export const SdFibOptionsForm = ({ value, onChange, disabled }) => {
             <Select
               value={value.targetLevel}
               onChange={(v) => v && onChange({ ...value, targetLevel: v })}
-              data={[{ value: "off", label: "No target" }, ...SDFIB_LEVELS.map((l, i) => ({ value: l, label: l, disabled: i <= SDFIB_LEVELS.indexOf(value.entryLevel) }))]}
+              data={[{ value: "off", label: "No target" }, ...levels.map((l, i) => ({ value: l, label: l, disabled: i <= levels.indexOf(value.entryLevel) }))]}
               allowDeselect={false}
               disabled={disabled}
               aria-label="Target level"
-              error={value.targetLevel !== "off" && SDFIB_LEVELS.indexOf(value.targetLevel) <= SDFIB_LEVELS.indexOf(value.entryLevel) ? "Pick a level above the entry level" : null}
+              error={value.targetLevel !== "off" && levels.indexOf(value.targetLevel) <= levels.indexOf(value.entryLevel) ? "Pick a level above the entry level" : null}
             />
             <Text size="xs" c="dimmed">
               A tick at or above this level closes the trade; that option (CE or PE) is not traded again that day.

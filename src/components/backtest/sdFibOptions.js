@@ -37,10 +37,10 @@ export const SDFIB_LTP_MODES = [
   { label: "Lesser than", value: "below" },
 ];
 
-export const sdFibOptionsValid = (o) =>
+export const sdFibOptionsValid = (o, levels = SDFIB_LEVELS) =>
   dayLimitOptionsValid(o) &&
   !(Array.isArray(o.skipWeekdays) && o.skipWeekdays.length >= 5) &&
-  (o.targetLevel === "off" || SDFIB_LEVELS.indexOf(o.targetLevel) > SDFIB_LEVELS.indexOf(o.entryLevel)) &&
+  (o.targetLevel === "off" || levels.indexOf(o.targetLevel) > levels.indexOf(o.entryLevel)) &&
   (o.retest ? o.candleEntry : o.candleEntry || o.tickEntry) &&
   Number.isInteger(Number(o.stPeriod)) && Number(o.stPeriod) >= 1 && Number(o.stPeriod) <= 100 &&
   Number(o.stFactor) > 0 && Number(o.stFactor) <= 20 &&
