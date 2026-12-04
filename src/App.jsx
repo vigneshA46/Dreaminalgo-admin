@@ -29,6 +29,7 @@ import { ModalsProvider } from "@mantine/modals";
 import Expenseincome from './components/Expenseincome';
 import Backtest from './components/backtest/Backtest';
 import BacktestPivotCum from './components/backtest/BacktestPivotCum';
+import BacktestRangeTracing from './components/backtest/BacktestRangeTracing';
 import BacktestPivotBuffer from './components/backtest/BacktestPivotBuffer';
 import BacktestPivotFixedTarget from './components/backtest/BacktestPivotFixedTarget';
 import BacktestLevelBreakout from './components/backtest/BacktestLevelBreakout';
@@ -90,6 +91,7 @@ function App() {
           <Route path='expense-income' element={<Expenseincome/>} />
           <Route path='backtest' element={<Backtest/>} />
           <Route path='backtest/pivot-cumulative-option-buying' element={<BacktestPivotCum/>} />
+          <Route path='backtest/range-tracing-strategy' element={<BacktestRangeTracing/>} />
           <Route path='backtest/nifty-option-pivot-buffer' element={<BacktestPivotBuffer/>} />
           <Route path='backtest/nifty-option-pivot-fixed-target' element={<BacktestPivotFixedTarget/>} />
           <Route path='backtest/nifty-option-level-breakout' element={<BacktestLevelBreakout/>} />

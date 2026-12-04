@@ -7,6 +7,14 @@ import BacktestAccess from "./BacktestAccess";
 // one card per strategy that has a backtest API
 const strategies = [
   {
+    title: "Range_tracing_strategy",
+    description:
+      "NIFTY CE + PE range breakout. The range is drawn once a day from a tracked candle or time window (high / low, open / close or one line). Option charts buy a break above their own range; index mode buys a CE above / a PE below the NIFTY range. " +
+      "Candle-close and / or tick entry, stop on the other line or the broken line, per-trade SL and target, lots, trailing, EMA / VWAP confirmation, no-entry times, no-trade weekdays and day limits.",
+    tags: ["NIFTY", "Options", "Range breakout"],
+    path: "/backtest/range-tracing-strategy",
+  },
+  {
     title: "Pivot_based_buying_strategy",
     description:
       "NIFTY CE + PE option buying on pivot levels (P, R1–R3, S1–S3) of the previous day or the day before, on the option charts or on the NIFTY chart (close above a pivot buys a CE, below buys a PE). " +
