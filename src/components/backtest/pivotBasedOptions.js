@@ -26,6 +26,7 @@ export const PIVOT_BASED_DEFAULT_OPTIONS = {
   noEntry: { enabled: false, ranges: [{ from: "12:00", to: "13:30" }] }, // no NEW entries from <= time < to
   dayTarget: { enabled: false, value: 5000 },
   daySl: { enabled: true, value: 13000 },
+  skipWeekdays: [], // weekdays with no trades at all, e.g. ["Tue"]
 };
 
 export const PIVOT_TIMEFRAMES = [1, 3, 5, 15];
@@ -48,6 +49,7 @@ const whole = (v, min, max) => Number.isInteger(Number(v)) && Number(v) >= min &
 
 /** Enabled / chosen inputs need sensible values. */
 export const pivotBasedOptionsValid = (o) =>
+  !(Array.isArray(o.skipWeekdays) && o.skipWeekdays.length >= 5) &&
   (o.strikeMode !== "ltp" || pos(o.ltpValue)) &&
   (o.mode === "index" || !o.strikeChange.enabled || (pos(o.strikeChange.lower) && Number(o.strikeChange.upper) >= Number(o.strikeChange.lower) + 10)) &&
   (!o.buffer.enabled || pos(o.buffer.value)) &&

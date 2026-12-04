@@ -1,6 +1,8 @@
 import React from "react";
 import { Badge, Text } from "@mantine/core";
 import BacktestRunPage, { ExitCell, PriceTime, SideBadge } from "./BacktestRunPage";
+import { BearishOptionsForm } from "./BearishOptionsForm";
+import { BEARISH_DEFAULT_OPTIONS, bearishOptionsValid } from "./bearishOptions";
 import { BearishCandlesPanel, BearishSelectionPanel } from "./BearishPanels";
 import { inr, pnlColor } from "./backtestUtils";
 
@@ -11,6 +13,9 @@ const config = {
     "SL = low of that 15-min candle, then the stop follows the low − 2 of every completed 5-min Heikin Ashi candle (up or down). After an exit a fresh bearish 15-min candle is needed. Square off 15:14.",
   endpoint: "/api/backtest/nifty_bearish_breakout_option_buying",
   dateRange: true,
+  defaultOptions: BEARISH_DEFAULT_OPTIONS,
+  OptionsForm: BearishOptionsForm,
+  optionsValid: bearishOptionsValid,
 
   stats: (day, result) => [
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },

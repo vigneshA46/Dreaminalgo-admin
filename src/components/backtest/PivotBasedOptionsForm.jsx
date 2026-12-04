@@ -1,5 +1,6 @@
 import React from "react";
 import { ActionIcon, Button, Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text } from "@mantine/core";
+import { SkipWeekdaysField } from "./SkipWeekdaysField";
 import { PIVOT_LTP_MODES, PIVOT_STRIKE_GROUPS, PIVOT_TIMEFRAMES } from "./pivotBasedOptions";
 
 const Box = ({ title, hint, right, children }) => (
@@ -192,6 +193,8 @@ export const PivotBasedOptionsForm = ({ value: v, onChange, disabled }) => {
             Add range
           </Button>
         </Box>
+
+        <SkipWeekdaysField value={v.skipWeekdays} onChange={(skipWeekdays) => set({ skipWeekdays })} disabled={disabled} />
 
         {[["dayTarget", "Day MTM target"], ["daySl", "Day MTM SL"]].map(([key, label]) => (
           <Box
