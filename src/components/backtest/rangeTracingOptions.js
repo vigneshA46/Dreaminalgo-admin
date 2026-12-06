@@ -18,7 +18,9 @@ export const RANGE_TRACING_DEFAULT_OPTIONS = {
   tradeSl: { enabled: false, unit: "points", value: 20 },
   sideTarget: "trade", // trade | none
   tradeTarget: { kind: "fixed", unit: "points", value: 30 },
+  allowReentry: true, // false: after a target that side takes no more trades that day
   rearm: true,
+  maxTrades: { enabled: false, value: 5 }, // trades per day, both sides together
   startLot: 1,
   maxLot: 10,
   lotIncrease: { enabled: false, value: 1 },
@@ -71,6 +73,7 @@ export const rangeTracingOptionsValid = (o) => {
     whole(o.maxLot, Number(o.startLot) || 1, 200) &&
     (!o.lotIncrease.enabled || whole(o.lotIncrease.value, 1, 50)) &&
     whole(o.lotIncreaseEvery, 1, 20) &&
+    (!o.maxTrades.enabled || whole(o.maxTrades.value, 1, 100)) &&
     (!["points", "mtm"].includes(o.trail.mode) || (pos(o.trail.start) && pos(o.trail.step))) &&
     (o.confirm.type !== "ema" || whole(o.confirm.period, 1, 500)) &&
     (o.mode !== "index" || o.confirm.type !== "vwap") &&

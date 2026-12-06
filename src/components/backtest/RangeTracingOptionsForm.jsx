@@ -140,10 +140,24 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
         </Box>
 
         <Box
-          title="Re-arm after target"
-          hint={v.rearm ? "After a target, a fresh touch of the line is needed before the next entry (a stop always needs one)." : "Off: after a target the next entry can follow straight away when its condition matches."}
-          right={<Switch size="sm" checked={v.rearm} onChange={(e) => set({ rearm: e.currentTarget.checked })} disabled={disabled} aria-label="Re-arm" />}
+          title="Allow re-entry after target"
+          hint={v.allowReentry ? "On: after a target that side can trade again (the re-arm setting below applies)." : "Off: once a side hits its target it takes no more trades that day."}
+          right={<Switch size="sm" checked={v.allowReentry} onChange={(e) => set({ allowReentry: e.currentTarget.checked })} disabled={disabled} aria-label="Allow re-entry after target" />}
         />
+
+        <Box
+          title="Re-arm after target"
+          hint={!v.allowReentry ? "Not used while re-entry after a target is off." : v.rearm ? "After a target, a fresh touch of the line is needed before the next entry (a stop always needs one)." : "Off: after a target the next entry can follow straight away when its condition matches."}
+          right={<Switch size="sm" checked={v.rearm} onChange={(e) => set({ rearm: e.currentTarget.checked })} disabled={disabled || !v.allowReentry} aria-label="Re-arm" />}
+        />
+
+        <Box
+          title="Max trades per day"
+          hint={v.maxTrades.enabled ? `No new entry once ${v.maxTrades.value} trade${Number(v.maxTrades.value) === 1 ? "" : "s"} (both sides together) have been taken; an open trade still runs to its exit.` : "Off: no limit on the number of trades."}
+          right={<Switch size="sm" checked={v.maxTrades.enabled} onChange={(e) => sub("maxTrades", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Max trades per day" />}
+        >
+          {num(v.maxTrades.value, (x) => sub("maxTrades", { value: x }), { disabled: disabled || !v.maxTrades.enabled, min: 1, max: 100, step: 1, allowDecimal: false, "aria-label": "Max trades", error: v.maxTrades.enabled && !whole(v.maxTrades.value, 1, 100) ? "1 to 100" : null })}
+        </Box>
 
         <Box title="Lots" hint="Start lot and the most it can grow to.">
           <Group gap="xs" wrap="nowrap" align="flex-start">
