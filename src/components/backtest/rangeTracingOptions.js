@@ -2,6 +2,7 @@
 
 export const RANGE_TRACING_DEFAULT_OPTIONS = {
   mode: "option", // option | index
+  tradeType: "buy", // buy | sell (selling is the mirror image)
   timeframe: 1, // candles the close entry / stop / confirmation read
   tracking: { kind: "candle", start: "09:15", tf: 15, from: "09:15", to: "09:30" }, // candle: start + tf | time: from - to
   basis: "highlow", // highlow | openclose | close | open | high | low

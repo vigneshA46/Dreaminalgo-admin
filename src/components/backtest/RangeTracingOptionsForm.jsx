@@ -26,6 +26,7 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
   const set = (patch) => onChange({ ...v, ...patch });
   const sub = (key, patch) => onChange({ ...v, [key]: { ...v[key], ...patch } });
   const index = v.mode === "index";
+  const sell = v.tradeType === "sell";
   const pos = (x) => Number(x) > 0;
   const whole = (x, min, max) => Number.isInteger(Number(x)) && Number(x) >= min && Number(x) <= max;
   const money = (unit) => (unit === "points" ? "pts" : "₹");
@@ -37,9 +38,18 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
         <Box
           title="Trade on"
-          hint={index ? "NIFTY chart gives the signals: a break above the range buys a CE, a break below buys a PE. The strike is chosen at the entry." : "Each option (CE, PE) on its own chart with its own range, buying only; the strike is picked at 09:16."}
+          hint={index
+            ? (sell ? "NIFTY chart gives the signals: a break above the range sells a PE, a break below sells a CE. The strike is chosen at the entry." : "NIFTY chart gives the signals: a break above the range buys a CE, a break below buys a PE. The strike is chosen at the entry.")
+            : (sell ? "Each option (CE, PE) on its own chart with its own range: an option breaking below its range is sold; the strike is picked at 09:16." : "Each option (CE, PE) on its own chart with its own range, buying only; the strike is picked at 09:16.")}
         >
           <SegmentedControl value={v.mode} onChange={(x) => set({ mode: x, ...(x === "index" && v.confirm.type === "vwap" ? { confirm: { ...v.confirm, type: "off" } } : {}) })} data={[{ label: "Option chart", value: "option" }, { label: "Index chart", value: "index" }]} disabled={disabled} fullWidth />
+        </Box>
+
+        <Box
+          title="Trading type"
+          hint={sell ? "Selling: the mirror image of buying. Profit when the sold option falls; the target sits below the entry price and the stop above it." : "Buying: profit when the bought option rises."}
+        >
+          <SegmentedControl value={v.tradeType} onChange={(x) => set({ tradeType: x })} data={[{ label: "Buying", value: "buy" }, { label: "Selling", value: "sell" }]} disabled={disabled} fullWidth />
         </Box>
 
         <Box title="Candle timeframe" hint={`${index ? "NIFTY" : "Option"} candles the candle-close entry, stop loss and confirmation read. Tick rules use 1-minute prices.`}>
@@ -65,7 +75,7 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
           {!rangeEnd(v.tracking) && <Text size="xs" c="red">Enter valid times (from before to).</Text>}
         </Box>
 
-        <Box title="Range lines" hint={v.basis === "highlow" ? "Upper line = highest high, lower line = lowest low of the range." : v.basis === "openclose" ? "Upper line = the larger of the open and the close, lower line = the smaller." : "One line at that value: above it buys, a close back below it is the stop (index: below it buys a PE)."}>
+        <Box title="Range lines" hint={v.basis === "highlow" ? "Upper line = highest high, lower line = lowest low of the range." : v.basis === "openclose" ? "Upper line = the larger of the open and the close, lower line = the smaller." : (sell ? "One line at that value: a break below it sells (index: above it sells a PE), a close back through it is the stop." : "One line at that value: above it buys, a close back below it is the stop (index: below it buys a PE).")}>
           <Select value={v.basis} onChange={(x) => x && set({ basis: x })} data={RANGE_BASES} allowDeselect={false} disabled={disabled} aria-label="Range lines" />
         </Box>
 
@@ -100,7 +110,7 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
 
         <Box
           title="Point based entry (tick)"
-          hint={v.pointEntry.enabled ? `Buys on the first tick ${v.pointEntry.value} points beyond the line (0 = the line itself). Whichever entry comes first wins.` : "Off."}
+          hint={v.pointEntry.enabled ? `${sell ? "Sells" : "Buys"} on the first tick ${v.pointEntry.value} points beyond the line (0 = the line itself). Whichever entry comes first wins.` : "Off."}
           right={<Switch size="sm" checked={v.pointEntry.enabled} onChange={(e) => sub("pointEntry", { enabled: e.currentTarget.checked })} disabled={disabled || (!v.closeEntry && v.pointEntry.enabled)} aria-label="Point entry" />}
         >
           {num(v.pointEntry.value, (x) => sub("pointEntry", { value: x }), { disabled: disabled || !v.pointEntry.enabled, min: 0, step: 1, leftSection: "pts", "aria-label": "Buffer points", error: v.pointEntry.enabled && !(Number(v.pointEntry.value) >= 0) ? "0 or more" : null })}
