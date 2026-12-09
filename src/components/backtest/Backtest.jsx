@@ -7,6 +7,14 @@ import BacktestAccess from "./BacktestAccess";
 // one card per strategy that has a backtest API
 const strategies = [
   {
+    title: "Supertrend_strategy",
+    description:
+      "NIFTY option buying on the Supertrend of the NIFTY index (period / factor are inputs): bullish buys a CE, bearish buys a PE, strike chosen at entry. Candle-close and / or tick entry, optional first-candle-close rule for the first entry, exit when the Supertrend turns, " +
+      "per-trade SL and target, trailing, re-entry switches, max trades per day, lots with +N after M stops, no-entry times, no-trade weekdays and day MTM limits.",
+    tags: ["NIFTY", "Options", "Supertrend"],
+    path: "/backtest/supertrend-strategy",
+  },
+  {
     title: "Range_tracing_strategy",
     description:
       "NIFTY CE + PE range breakout. The range is drawn once a day from a tracked candle or time window (high / low, open / close or one line). Option charts buy a break above their own range; index mode buys a CE above / a PE below the NIFTY range. " +
