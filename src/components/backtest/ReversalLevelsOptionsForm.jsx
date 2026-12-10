@@ -121,7 +121,7 @@ export const ReversalLevelsOptionsForm = ({ value: v, onChange, disabled }) => {
           {num(v.wickMin, (x) => set({ wickMin: x }), { min: 0, step: 1, leftSection: "pts", "aria-label": "Minimum wick", error: !(Number(v.wickMin) >= 0) ? "0 or more" : null })}
         </Box>
 
-        <Box title="Retest wait" hint="After a break, the retest has to come within this many entry candles; a close back through the level cancels it.">
+        <Box title="Retest wait" hint="After a break the price must first close beyond the zone, then come back to the level within this many entry candles; a close back through the level cancels it.">
           {num(v.retestWait, (x) => set({ retestWait: x }), { min: 1, max: 100, step: 1, allowDecimal: false, leftSection: "candles", "aria-label": "Retest wait", error: !whole(v.retestWait, 1, 100) ? "1 to 100" : null })}
         </Box>
 
