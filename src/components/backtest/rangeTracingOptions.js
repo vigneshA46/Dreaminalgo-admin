@@ -3,6 +3,20 @@
 export const RANGE_TRACING_DEFAULT_OPTIONS = {
   mode: "option", // option | index
   tradeType: "buy", // buy | sell (selling is the mirror image)
+  candleType: "normal", // normal | heikin
+  rangeCandle: "normal", // Heikin Ashi only: normal | heikin candles draw the range
+  entryLine: "range", // range | none
+  confirmCandles: 1, // 1 single | 2 double
+  rearmMode: "retest", // retest | colour
+  maxPerSide: { enabled: false, value: 3 },
+  onePosition: false,
+  colourExit: { enabled: false, value: 2 },
+  tradeStart: "09:17",
+  squareOff: "15:14",
+  supertrend: { enabled: false, period: 10, factor: 1.5 },
+  rsi: { enabled: false, length: 14, level: 50 },
+  hull: { enabled: false, length: 20 },
+  emas: { enabled: false, lengths: [9, 21], crossover: false },
   timeframe: 1, // candles the close entry / stop / confirmation read
   tracking: { kind: "candle", start: "09:15", tf: 15, from: "09:15", to: "09:30" }, // candle: start + tf | time: from - to
   basis: "highlow", // highlow | openclose | close | open | high | low
@@ -27,13 +41,38 @@ export const RANGE_TRACING_DEFAULT_OPTIONS = {
   lotIncrease: { enabled: false, value: 1 },
   lotIncreaseEvery: 2,
   lotIncreaseOn: "sl", // sl | target
-  trail: { mode: "off", start: 20, step: 10, haTimeframe: 5 },
+  trail: { mode: "off", start: 20, step: 10, haTimeframe: 5, candle: "previous", buffer: 0 },
   confirm: { type: "off", period: 20 },
   noEntry: { enabled: false, ranges: [{ from: "12:00", to: "13:30" }] },
   dayTarget: { enabled: false, value: 5000 },
   daySl: { enabled: true, value: 5000 },
   skipWeekdays: [],
 };
+
+/** "9, 21" -> [9, 21]; null when an entry is not a whole number from 1 to 500 or there are none / more than five */
+export const parseEmaLengths = (text) => {
+  const parts = String(text).split(/[,\s]+/).filter(Boolean).map(Number);
+  return parts.length >= 1 && parts.length <= 5 && parts.every((n) => Number.isInteger(n) && n >= 1 && n <= 500) ? parts : null;
+};
+
+export const rangeTimesError = (o) => {
+  const ok = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x ?? "");
+  if (!ok(o.tradeStart) || o.tradeStart < "09:16") return "Trade start: from 09:16";
+  if (!ok(o.squareOff) || o.squareOff > "15:14") return "Square off: up to 15:14";
+  return o.tradeStart < o.squareOff ? null : "Trade start must be before square off";
+};
+
+/** the settings added with Heikin Ashi, the indicators and the candle trail */
+const extrasValid = (o) =>
+  !rangeTimesError(o) &&
+  (o.entryLine !== "none" || o.closeEntry) &&
+  (!o.maxPerSide.enabled || whole(o.maxPerSide.value, 1, 100)) &&
+  (!o.colourExit.enabled || whole(o.colourExit.value, 1, 20)) &&
+  (!o.supertrend.enabled || (whole(o.supertrend.period, 1, 100) && pos(o.supertrend.factor) && Number(o.supertrend.factor) <= 20)) &&
+  (!o.rsi.enabled || (whole(o.rsi.length, 2, 200) && pos(o.rsi.level) && Number(o.rsi.level) < 100)) &&
+  (!o.hull.enabled || whole(o.hull.length, 2, 500)) &&
+  (!o.emas.enabled || (o.emas.lengths.length >= 1 && (!o.emas.crossover || new Set(o.emas.lengths).size >= 2))) &&
+  (o.trail.mode !== "candle" || Number(o.trail.buffer) >= 0);
 
 export const RANGE_TRACKING_TF = [1, 3, 5, 15, 30, 60];
 export const RANGE_BASES = [
@@ -61,6 +100,7 @@ const rangeStart = (t) => (t.kind === "candle" ? t.start : t.from);
 export const rangeTracingOptionsValid = (o) => {
   const end = rangeEnd(o.tracking);
   return (
+    extrasValid(o) &&
     !!end && rangeStart(o.tracking) >= "09:15" && end <= "15:00" &&
     !(Array.isArray(o.skipWeekdays) && o.skipWeekdays.length >= 5) &&
     (o.closeEntry || (o.pointEntry.enabled && Number(o.pointEntry.value) >= 0)) &&

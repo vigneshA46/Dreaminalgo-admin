@@ -20,6 +20,7 @@ export const exitColor = {
   REVERSE_CROSS: "blue",
   SUPERTREND: "blue",
   SIGNAL: "blue",
+  COLOUR: "blue",
   SL: "red",
   CYCLE_SL: "red",
   DAY_SL: "red",

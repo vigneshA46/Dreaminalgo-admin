@@ -1,8 +1,8 @@
-import React from "react";
-import { ActionIcon, Button, Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text } from "@mantine/core";
+import React, { useState } from "react";
+import { ActionIcon, Button, Chip, Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, TextInput } from "@mantine/core";
 import { SkipWeekdaysField } from "./SkipWeekdaysField";
 import { PIVOT_LTP_MODES, PIVOT_STRIKE_GROUPS, PIVOT_TIMEFRAMES } from "./pivotBasedOptions";
-import { RANGE_BASES, RANGE_TRACKING_TF, rangeEnd } from "./rangeTracingOptions";
+import { RANGE_BASES, RANGE_TRACKING_TF, parseEmaLengths, rangeEnd, rangeTimesError } from "./rangeTracingOptions";
 
 const Box = ({ title, hint, right, children }) => (
   <Stack gap={4}>
@@ -21,12 +21,51 @@ const Box = ({ title, hint, right, children }) => (
   </Stack>
 );
 
+/** "9, 21, 50": keeps what is being typed, passes on the list when it is a valid one */
+const EmaLengthsInput = ({ value, onChange, disabled }) => {
+  const [text, setText] = useState(value.join(", "));
+  return (
+    <TextInput
+      value={text}
+      onChange={(e) => {
+        setText(e.currentTarget.value);
+        onChange(parseEmaLengths(e.currentTarget.value) ?? []);
+      }}
+      disabled={disabled}
+      leftSection="EMA"
+      leftSectionWidth={48}
+      aria-label="EMA lengths"
+      error={parseEmaLengths(text) ? null : "Up to 5 lengths, like 9, 21"}
+    />
+  );
+};
+
+const INDICATORS = [
+  { value: "supertrend", label: "Supertrend" },
+  { value: "rsi", label: "RSI" },
+  { value: "hull", label: "Hull MA" },
+  { value: "emas", label: "EMA" },
+  { value: "vwap", label: "VWAP" },
+];
+
 /** Settings for Range_tracing_strategy (range_tracing_strategy). */
 export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
   const set = (patch) => onChange({ ...v, ...patch });
   const sub = (key, patch) => onChange({ ...v, [key]: { ...v[key], ...patch } });
   const index = v.mode === "index";
   const sell = v.tradeType === "sell";
+  const heikin = v.candleType === "heikin";
+  const noRange = v.entryLine === "none";
+  const candleTrail = v.trail.mode === "candle";
+  const timesError = rangeTimesError(v);
+  const candleName = heikin ? "Heikin Ashi" : "normal";
+  const chosen = [...["supertrend", "rsi", "hull", "emas"].filter((k) => v[k].enabled), ...(v.confirm.type === "vwap" ? ["vwap"] : [])];
+  const choose = (list) =>
+    onChange({
+      ...v,
+      ...Object.fromEntries(["supertrend", "rsi", "hull", "emas"].map((k) => [k, { ...v[k], enabled: list.includes(k) }])),
+      confirm: { ...v.confirm, type: list.includes("vwap") ? "vwap" : "off" },
+    });
   const pos = (x) => Number(x) > 0;
   const whole = (x, min, max) => Number.isInteger(Number(x)) && Number(x) >= min && Number(x) <= max;
   const money = (unit) => (unit === "points" ? "pts" : "₹");
@@ -52,10 +91,29 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
           <SegmentedControl value={v.tradeType} onChange={(x) => set({ tradeType: x })} data={[{ label: "Buying", value: "buy" }, { label: "Selling", value: "sell" }]} disabled={disabled} fullWidth />
         </Box>
 
+        <Box title="Candle type" hint={heikin ? "Entry, stop, trailing and indicators read Heikin Ashi candles. Trades still fill at real prices." : "Ordinary candles."}>
+          <SegmentedControl value={v.candleType} onChange={(x) => set({ candleType: x })} data={[{ label: "Normal", value: "normal" }, { label: "Heikin Ashi", value: "heikin" }]} disabled={disabled} fullWidth />
+          {heikin && !noRange && (
+            <>
+              <Text size="xs" fw={500}>Range marked by</Text>
+              <SegmentedControl value={v.rangeCandle} onChange={(x) => set({ rangeCandle: x })} data={[{ label: "Normal candle", value: "normal" }, { label: "Heikin Ashi candle", value: "heikin" }]} disabled={disabled} fullWidth />
+            </>
+          )}
+        </Box>
+
+        <Box
+          title="Entry line"
+          hint={noRange ? "No range: the candle colour gives the entry (green / red), and the stop is that candle's low / high." : "A range is drawn and the candle has to close beyond it."}
+        >
+          <SegmentedControl value={v.entryLine} onChange={(x) => set({ entryLine: x, ...(x === "none" ? { closeEntry: true, pointEntry: { ...v.pointEntry, enabled: false } } : {}) })} data={[{ label: "Range", value: "range" }, { label: "None (colour only)", value: "none" }]} disabled={disabled} fullWidth />
+        </Box>
+
         <Box title="Candle timeframe" hint={`${index ? "NIFTY" : "Option"} candles the candle-close entry, stop loss and confirmation read. Tick rules use 1-minute prices.`}>
           <SegmentedControl value={String(v.timeframe)} onChange={(x) => set({ timeframe: Number(x) })} data={tfData} disabled={disabled} fullWidth />
         </Box>
 
+        {!noRange && (
+          <>
         <Box title="Range tracked by" hint={`${v.tracking.kind === "candle" ? "One candle from the start time" : "Everything between from and to"}${rangeEnd(v.tracking) ? `; the range is complete at ${rangeEnd(v.tracking)} and nothing trades before that` : ""}.`}>
           <SegmentedControl value={v.tracking.kind} onChange={(x) => sub("tracking", { kind: x })} data={[{ label: "Candle", value: "candle" }, { label: "Time", value: "time" }]} disabled={disabled} fullWidth />
           {v.tracking.kind === "candle" ? (
@@ -78,6 +136,8 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
         <Box title="Range lines" hint={v.basis === "highlow" ? "Upper line = highest high, lower line = lowest low of the range." : v.basis === "openclose" ? "Upper line = the larger of the open and the close, lower line = the smaller." : (sell ? "One line at that value: a break below it sells (index: above it sells a PE), a close back through it is the stop." : "One line at that value: above it buys, a close back below it is the stop (index: below it buys a PE).")}>
           <Select value={v.basis} onChange={(x) => x && set({ basis: x })} data={RANGE_BASES} allowDeselect={false} disabled={disabled} aria-label="Range lines" />
         </Box>
+          </>
+        )}
 
         <Box title="Strike" hint={index ? "Chosen at the moment of entry (CE below / PE above the ATM for ITM)." : "Picked at 09:16 on the option chain."}>
           <SegmentedControl value={v.strikeMode} onChange={(x) => set({ strikeMode: x })} data={[{ label: "By LTP", value: "ltp" }, { label: "ATM / ITM / OTM", value: "offset" }]} disabled={disabled} fullWidth />
@@ -104,24 +164,26 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
 
         <Box
           title="Entry on a candle close"
-          hint={v.closeEntry ? `A ${v.timeframe}-min candle closing beyond the line (average price rule), filled at the next tick. Needs a touch of the line first.` : "Off."}
+          hint={v.closeEntry ? `${v.confirmCandles === 2 ? "Two" : "One"} ${v.timeframe}-min ${candleName} candle${v.confirmCandles === 2 ? "s in a row" : ""} ${noRange ? "of the trade's colour" : `closing beyond the line (${heikin ? "with the trade's colour" : "average price rule"})`}, filled at the next tick.` : "Off."}
           right={<Switch size="sm" checked={v.closeEntry} onChange={(e) => set({ closeEntry: e.currentTarget.checked })} disabled={disabled || !v.pointEntry.enabled} aria-label="Candle close entry" />}
-        />
+        >
+          <SegmentedControl value={String(v.confirmCandles)} onChange={(x) => set({ confirmCandles: Number(x) })} data={[{ label: "Single candle", value: "1" }, { label: "Double candle", value: "2" }]} disabled={disabled || !v.closeEntry} fullWidth />
+        </Box>
 
         <Box
           title="Point based entry (tick)"
           hint={v.pointEntry.enabled ? `${sell ? "Sells" : "Buys"} on the first tick ${v.pointEntry.value} points beyond the line (0 = the line itself). Whichever entry comes first wins.` : "Off."}
-          right={<Switch size="sm" checked={v.pointEntry.enabled} onChange={(e) => sub("pointEntry", { enabled: e.currentTarget.checked })} disabled={disabled || (!v.closeEntry && v.pointEntry.enabled)} aria-label="Point entry" />}
+          right={<Switch size="sm" checked={v.pointEntry.enabled} onChange={(e) => sub("pointEntry", { enabled: e.currentTarget.checked })} disabled={disabled || noRange || (!v.closeEntry && v.pointEntry.enabled)} aria-label="Point entry" />}
         >
           {num(v.pointEntry.value, (x) => sub("pointEntry", { value: x }), { disabled: disabled || !v.pointEntry.enabled, min: 0, step: 1, leftSection: "pts", "aria-label": "Buffer points", error: v.pointEntry.enabled && !(Number(v.pointEntry.value) >= 0) ? "0 or more" : null })}
         </Box>
 
-        <Box title="Stop loss" hint={`${index ? "On the NIFTY chart. " : ""}${v.basis === "highlow" || v.basis === "openclose" ? (v.slLine === "opposite" ? "On the other line of the range. " : "Back through the broken line. ") : "Back through the line. "}${v.slType === "both" ? "Exits on a candle close through it, or a tick beyond it by the buffer." : v.slType === "close" ? "Exits when a candle closes through it." : "Exits when the price trades the buffer beyond it."}`}>
-          {(v.basis === "highlow" || v.basis === "openclose") && (
+        <Box title="Stop loss" hint={candleTrail ? "The candle trail below is the stop, from the entry on. This setting chooses how it is hit." : noRange ? "The signal candle's low / high." : `${index ? "On the NIFTY chart. " : ""}${v.basis === "highlow" || v.basis === "openclose" ? (v.slLine === "opposite" ? "On the other line of the range. " : "Back through the broken line. ") : "Back through the line. "}${v.slType === "both" ? "Exits on a candle close through it, or a tick beyond it by the buffer." : v.slType === "close" ? "Exits when a candle closes through it." : "Exits when the price trades the buffer beyond it."}`}>
+          {!noRange && !candleTrail && (v.basis === "highlow" || v.basis === "openclose") && (
             <SegmentedControl value={v.slLine} onChange={(x) => set({ slLine: x })} data={[{ label: "Other line", value: "opposite" }, { label: "Broken line", value: "entry" }]} disabled={disabled} fullWidth />
           )}
           <SegmentedControl value={v.slType} onChange={(x) => set({ slType: x })} data={[{ label: "Close + tick", value: "both" }, { label: "Close", value: "close" }, { label: "Tick", value: "tick" }]} disabled={disabled} fullWidth />
-          {num(v.slBuffer, (x) => set({ slBuffer: x }), { disabled: disabled || v.slType === "close", min: 0, step: 1, leftSection: "buf", "aria-label": "Tick stop buffer", error: !(Number(v.slBuffer) >= 0) ? "0 or more" : null })}
+          {num(v.slBuffer, (x) => set({ slBuffer: x }), { disabled: disabled || candleTrail || v.slType === "close", min: 0, step: 1, leftSection: "buf", "aria-label": "Tick stop buffer", error: !(Number(v.slBuffer) >= 0) ? "0 or more" : null })}
         </Box>
 
         <Box
@@ -156,10 +218,12 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
         />
 
         <Box
-          title="Re-arm after target"
-          hint={!v.allowReentry ? "Not used while re-entry after a target is off." : v.rearm ? "After a target, a fresh touch of the line is needed before the next entry (a stop always needs one)." : "Off: after a target the next entry can follow straight away when its condition matches."}
-          right={<Switch size="sm" checked={v.rearm} onChange={(e) => set({ rearm: e.currentTarget.checked })} disabled={disabled || !v.allowReentry} aria-label="Re-arm" />}
-        />
+          title="Re-arm"
+          hint={v.rearmMode === "colour" ? `After an exit an opposite ${candleName} candle has to be seen, then the entry condition again.` : noRange ? "With no range line the next matching candle can enter." : "After a stop the price has to touch the line again."}
+        >
+          <SegmentedControl value={v.rearmMode} onChange={(x) => set({ rearmMode: x })} data={[{ label: noRange ? "None" : "Retest", value: "retest" }, { label: "Colour change", value: "colour" }]} disabled={disabled} fullWidth />
+          <Switch size="sm" label="Also after a target (off: the next entry can follow straight away)" checked={v.rearm} onChange={(e) => set({ rearm: e.currentTarget.checked })} disabled={disabled || !v.allowReentry} />
+        </Box>
 
         <Box
           title="Max trades per day"
@@ -167,6 +231,28 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
           right={<Switch size="sm" checked={v.maxTrades.enabled} onChange={(e) => sub("maxTrades", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Max trades per day" />}
         >
           {num(v.maxTrades.value, (x) => sub("maxTrades", { value: x }), { disabled: disabled || !v.maxTrades.enabled, min: 1, max: 100, step: 1, allowDecimal: false, "aria-label": "Max trades", error: v.maxTrades.enabled && !whole(v.maxTrades.value, 1, 100) ? "1 to 100" : null })}
+        </Box>
+
+        <Box
+          title="Max trades per side"
+          hint={v.maxPerSide.enabled ? `CE and PE can each take ${v.maxPerSide.value} trades a day.` : "Off: no limit per side."}
+          right={<Switch size="sm" checked={v.maxPerSide.enabled} onChange={(e) => sub("maxPerSide", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Max trades per side" />}
+        >
+          {num(v.maxPerSide.value, (x) => sub("maxPerSide", { value: x }), { disabled: disabled || !v.maxPerSide.enabled, min: 1, max: 100, step: 1, allowDecimal: false, "aria-label": "Max trades per side", error: v.maxPerSide.enabled && !whole(v.maxPerSide.value, 1, 100) ? "1 to 100" : null })}
+        </Box>
+
+        <Box
+          title="One position at a time"
+          hint={v.onePosition ? "A CE and a PE are never open together." : "Off: the CE side and the PE side trade independently."}
+          right={<Switch size="sm" checked={v.onePosition} onChange={(e) => set({ onePosition: e.currentTarget.checked })} disabled={disabled} aria-label="One position at a time" />}
+        />
+
+        <Box title="Trade time" hint="No entry before the start; open trades are closed at the square-off time (latest 15:14).">
+          <Group gap="xs" grow align="flex-start">
+            <TextInput type="time" label="Start" value={v.tradeStart} onChange={(e) => set({ tradeStart: e.currentTarget.value })} disabled={disabled} />
+            <TextInput type="time" label="Square off" value={v.squareOff} onChange={(e) => set({ squareOff: e.currentTarget.value })} disabled={disabled} />
+          </Group>
+          {timesError && <Text size="xs" c="red">{timesError}</Text>}
         </Box>
 
         <Box title="Lots" hint="Start lot and the most it can grow to.">
@@ -193,12 +279,20 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
           hint={
             v.trail.mode === "off"
               ? "Off."
+              : candleTrail
+                ? `From the entry the stop is the low of the ${v.trail.candle === "previous2" ? "candle before the previous one" : "previous candle"} (the high when the trade needs a falling price)${Number(v.trail.buffer) ? `, ${v.trail.buffer} points further away` : ""}. It moves with every candle, never backwards.`
               : v.trail.mode === "heikin"
                 ? `After the first ${v.trail.haTimeframe}-min Heikin Ashi candle completes, the stop is that candle's low (high for the index PE side) and follows each next candle, never backwards. Replaces the range stop.`
                 : `Starts when the profit reaches the start; the stop then sits at the entry and moves up one step each time the profit grows by a step. Replaces the range stop.`
           }
         >
-          <SegmentedControl value={v.trail.mode} onChange={(x) => sub("trail", { mode: x, ...(x === "mtm" ? { start: 2000, step: 1000 } : x === "points" ? { start: 20, step: 10 } : {}) })} data={[{ label: "Off", value: "off" }, { label: "Points", value: "points" }, { label: "MTM ₹", value: "mtm" }, { label: "Heikin Ashi", value: "heikin" }]} disabled={disabled} fullWidth />
+          <SegmentedControl value={v.trail.mode} onChange={(x) => sub("trail", { mode: x, ...(x === "mtm" ? { start: 2000, step: 1000 } : x === "points" ? { start: 20, step: 10 } : {}) })} data={[{ label: "Off", value: "off" }, { label: "Points", value: "points" }, { label: "MTM ₹", value: "mtm" }, { label: "Heikin Ashi", value: "heikin" }, { label: "Candle low", value: "candle" }]} disabled={disabled} fullWidth />
+          {candleTrail && (
+            <>
+              <SegmentedControl value={v.trail.candle} onChange={(x) => sub("trail", { candle: x })} data={[{ label: "Previous candle", value: "previous" }, { label: "Previous's previous", value: "previous2" }]} disabled={disabled} fullWidth />
+              {num(v.trail.buffer, (x) => sub("trail", { buffer: x }), { min: 0, step: 1, leftSection: "buf", "aria-label": "Candle trail buffer", error: !(Number(v.trail.buffer) >= 0) ? "0 or more" : null })}
+            </>
+          )}
           {(v.trail.mode === "points" || v.trail.mode === "mtm") && (
             <Group gap="xs" wrap="nowrap" align="flex-start">
               {num(v.trail.start, (x) => sub("trail", { start: x }), { min: 0.5, step: v.trail.mode === "points" ? 5 : 500, leftSection: "start", thousandSeparator: ",", "aria-label": "Trailing start", error: !pos(v.trail.start) ? "Above 0" : null })}
@@ -209,16 +303,49 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
         </Box>
 
         <Box
-          title="Entry confirmation"
-          hint={
-            v.confirm.type === "off"
-              ? "Off."
-              : `The last completed ${v.timeframe}-min candle must close ${index ? "above the " + (v.confirm.type === "ema" ? "EMA for a CE, below it for a PE" : "VWAP") : "above the " + (v.confirm.type === "ema" ? "EMA" : "VWAP")} on the ${index ? "NIFTY" : "option"} chart (candle based).`
-          }
+          title="Colour change exit"
+          hint={v.colourExit.enabled ? `Exits after ${v.colourExit.value} opposite ${candleName} candle${Number(v.colourExit.value) === 1 ? "" : "s"} in a row. Works together with any stop or trail.` : "Off."}
+          right={<Switch size="sm" checked={v.colourExit.enabled} onChange={(e) => sub("colourExit", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Colour change exit" />}
         >
-          <SegmentedControl value={v.confirm.type} onChange={(x) => sub("confirm", { type: x })} data={[{ label: "Off", value: "off" }, { label: "EMA", value: "ema" }, { label: "VWAP", value: "vwap", disabled: index }]} disabled={disabled} fullWidth />
-          {v.confirm.type === "ema" && num(v.confirm.period, (x) => sub("confirm", { period: x }), { min: 1, max: 500, step: 1, allowDecimal: false, leftSection: "EMA", "aria-label": "EMA period", error: !whole(v.confirm.period, 1, 500) ? "1 to 500" : null })}
-          {index && <Text size="xs" c="dimmed">VWAP needs option volume, so it is only for option charts.</Text>}
+          {num(v.colourExit.value, (x) => sub("colourExit", { value: x }), { disabled: disabled || !v.colourExit.enabled, min: 1, max: 20, step: 1, allowDecimal: false, leftSection: "in a row", leftSectionWidth: 70, "aria-label": "Consecutive opposite candles", error: v.colourExit.enabled && !whole(v.colourExit.value, 1, 20) ? "1 to 20" : null })}
+        </Box>
+
+        <Box
+          title="Indicator confirmation"
+          hint={chosen.length ? `Every selected one must agree on the last completed ${v.timeframe}-min ${candleName} candle.${!index ? " On a newly picked strike long lengths have little past data." : ""}` : "None selected. Pick one or more."}
+        >
+          <Chip.Group multiple value={chosen} onChange={choose}>
+            <Group gap={6}>
+              {INDICATORS.map((x) => (
+                <Chip key={x.value} value={x.value} size="xs" disabled={disabled || (x.value === "vwap" && index)}>
+                  {x.label}
+                </Chip>
+              ))}
+            </Group>
+          </Chip.Group>
+          {v.supertrend.enabled && (
+            <Group gap="xs" wrap="nowrap" align="flex-start">
+              {num(v.supertrend.period, (x) => sub("supertrend", { period: x }), { min: 1, max: 100, step: 1, allowDecimal: false, leftSection: "ST len", leftSectionWidth: 58, "aria-label": "Supertrend period", error: !whole(v.supertrend.period, 1, 100) ? "1 to 100" : null })}
+              {num(v.supertrend.factor, (x) => sub("supertrend", { factor: x }), { min: 0.1, max: 20, step: 0.1, leftSection: "factor", leftSectionWidth: 52, "aria-label": "Supertrend factor", error: !(pos(v.supertrend.factor) && Number(v.supertrend.factor) <= 20) ? "Above 0" : null })}
+            </Group>
+          )}
+          {v.rsi.enabled && (
+            <>
+              <Group gap="xs" wrap="nowrap" align="flex-start">
+                {num(v.rsi.length, (x) => sub("rsi", { length: x }), { min: 2, max: 200, step: 1, allowDecimal: false, leftSection: "RSI len", leftSectionWidth: 62, "aria-label": "RSI length", error: !whole(v.rsi.length, 2, 200) ? "2 to 200" : null })}
+                {num(v.rsi.level, (x) => sub("rsi", { level: x }), { min: 1, max: 99, step: 1, leftSection: "level", leftSectionWidth: 48, "aria-label": "RSI level", error: !(pos(v.rsi.level) && Number(v.rsi.level) < 100) ? "1 to 99" : null })}
+              </Group>
+              <Text size="xs" c="dimmed">Rising-price trades need RSI above the level, falling-price trades below it.</Text>
+            </>
+          )}
+          {v.hull.enabled && num(v.hull.length, (x) => sub("hull", { length: x }), { min: 2, max: 500, step: 1, allowDecimal: false, leftSection: "Hull len", leftSectionWidth: 68, "aria-label": "Hull MA length", error: !whole(v.hull.length, 2, 500) ? "2 to 500" : null })}
+          {v.emas.enabled && (
+            <>
+              <EmaLengthsInput value={v.emas.lengths} onChange={(lengths) => sub("emas", { lengths })} disabled={disabled} />
+              <Switch size="sm" label="Crossover (faster EMA beyond the slower one)" checked={v.emas.crossover} onChange={(e) => sub("emas", { crossover: e.currentTarget.checked })} disabled={disabled} />
+              <Text size="xs" c="dimmed">{v.emas.crossover ? "Needs two or more lengths, in order." : "The price must be beyond every EMA."}</Text>
+            </>
+          )}
         </Box>
 
         <Box
