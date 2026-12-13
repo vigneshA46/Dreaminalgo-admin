@@ -9,7 +9,7 @@ const config = {
   title: "Heikin_ashi_strategy",
   endpoint: "/api/backtest/nifty_heikin_ashi_option_buying",
   subtitle:
-    "Intraday option buying on the Heikin Ashi chart of each option (CE and PE): a green candle with open = low buys at the next candle's open (1 lot, one position at a time, strike picked at 09:16). Stop = the low of the last red candle with open = high before it; a later red candle with open = high exits at the next candle's open. Trade start and square-off time, day MTM target / SL. Pick one date or a range.",
+    "Intraday option buying on Heikin Ashi candles, signals from each option's own chart or from the NIFTY chart: a green candle with open = low buys at the next candle's open (index chart PE: red with open = high). Stop on the wick of the last opposite candle of that kind, and that candle again exits. Trades per day / side, indicator confirmation, target, trailing, day MTM target / SL. Pick one date or a range.",
   dateRange: true,
   defaultOptions: HEIKIN_ASHI_DEFAULT_OPTIONS,
   OptionsForm: HeikinAshiOptionsForm,
@@ -35,6 +35,7 @@ const config = {
     { header: "Entry", render: (t) => <PriceTime price={t.entryPrice} time={t.entryTime} /> },
     { header: "Exit", render: (t) => <PriceTime price={t.exitPrice} time={t.exitTime} /> },
     { header: "Stop loss", align: "right", render: (t) => t.initialStop ?? "-" },
+    { header: "Stop at exit", align: "right", render: (t) => t.stopAtExit ?? "-" },
     { header: "Entry reason", wrap: true, render: (t) => <Text size="xs">{t.entryReason}</Text> },
     { header: "Exit type", wrap: true, render: (t) => <ExitCell t={t} /> },
     { header: "Points", align: "right", render: (t) => <Text size="sm" c={pnlColor(t.points)}>{t.points}</Text> },

@@ -1,6 +1,9 @@
 // settings for nifty_heikin_ashi_option_buying ("Heikin_ashi_strategy"); same defaults as the backend (heikinAshi.service.js HA_DEFAULTS)
 
+import { indicatorsValid } from "./rangeTracingOptions";
+
 export const HEIKIN_ASHI_DEFAULT_OPTIONS = {
+  mode: "option", // option: each option's chart | index: the NIFTY chart
   timeframe: 5, // option candles: 1 | 3 | 5 | 15
   strikeMode: "offset", // offset | ltp
   strike: "ATM",
@@ -10,9 +13,20 @@ export const HEIKIN_ASHI_DEFAULT_OPTIONS = {
   squareOff: "15:14",
   dayTarget: { enabled: false, value: 5000 },
   daySl: { enabled: true, value: 5000 },
+  maxTrades: { enabled: false, value: 5 }, // per day, both sides together
+  maxPerSide: { enabled: false, value: 3 },
+  supertrend: { enabled: false, period: 10, factor: 1.5 },
+  rsi: { enabled: false, length: 14, level: 50 },
+  hull: { enabled: false, length: 20 },
+  emas: { enabled: false, lengths: [9, 21], crossover: false },
+  confirm: { type: "off" }, // off | vwap (option chart)
+  sideTarget: "none", // none | trade
+  tradeTarget: { kind: "fixed", unit: "points", value: 30 },
+  trail: { mode: "off", start: 20, step: 10, candle: "previous", buffer: 0 }, // off | points | mtm | candle
 };
 
 const pos = (v) => Number(v) > 0;
+const count = (c) => !c.enabled || (Number.isInteger(Number(c.value)) && Number(c.value) >= 1 && Number(c.value) <= 100);
 const okTime = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
 
 export const haTimesError = (o) => {
@@ -23,6 +37,13 @@ export const haTimesError = (o) => {
 
 export const heikinAshiOptionsValid = (o) =>
   !haTimesError(o) &&
+  count(o.maxTrades) &&
+  count(o.maxPerSide) &&
+  indicatorsValid(o) &&
+  (o.mode !== "index" || o.confirm.type !== "vwap") &&
+  (o.sideTarget !== "trade" || pos(o.tradeTarget.value)) &&
+  (!["points", "mtm"].includes(o.trail.mode) || (pos(o.trail.start) && pos(o.trail.step))) &&
+  (o.trail.mode !== "candle" || Number(o.trail.buffer) >= 0) &&
   (o.strikeMode !== "ltp" || pos(o.ltpValue)) &&
   (!o.dayTarget.enabled || pos(o.dayTarget.value)) &&
   (!o.daySl.enabled || pos(o.daySl.value));

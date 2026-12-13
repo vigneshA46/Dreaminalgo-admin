@@ -62,16 +62,20 @@ export const rangeTimesError = (o) => {
   return o.tradeStart < o.squareOff ? null : "Trade start must be before square off";
 };
 
+/** the chosen indicators have sensible values (shared with the Heikin Ashi strategy) */
+export const indicatorsValid = (o) =>
+  (!o.supertrend.enabled || (whole(o.supertrend.period, 1, 100) && pos(o.supertrend.factor) && Number(o.supertrend.factor) <= 20)) &&
+  (!o.rsi.enabled || (whole(o.rsi.length, 2, 200) && pos(o.rsi.level) && Number(o.rsi.level) < 100)) &&
+  (!o.hull.enabled || whole(o.hull.length, 2, 500)) &&
+  (!o.emas.enabled || (o.emas.lengths.length >= 1 && (!o.emas.crossover || new Set(o.emas.lengths).size >= 2)));
+
 /** the settings added with Heikin Ashi, the indicators and the candle trail */
 const extrasValid = (o) =>
   !rangeTimesError(o) &&
   (o.entryLine !== "none" || o.closeEntry) &&
   (!o.maxPerSide.enabled || whole(o.maxPerSide.value, 1, 100)) &&
   (!o.colourExit.enabled || whole(o.colourExit.value, 1, 20)) &&
-  (!o.supertrend.enabled || (whole(o.supertrend.period, 1, 100) && pos(o.supertrend.factor) && Number(o.supertrend.factor) <= 20)) &&
-  (!o.rsi.enabled || (whole(o.rsi.length, 2, 200) && pos(o.rsi.level) && Number(o.rsi.level) < 100)) &&
-  (!o.hull.enabled || whole(o.hull.length, 2, 500)) &&
-  (!o.emas.enabled || (o.emas.lengths.length >= 1 && (!o.emas.crossover || new Set(o.emas.lengths).size >= 2))) &&
+  indicatorsValid(o) &&
   (o.trail.mode !== "candle" || Number(o.trail.buffer) >= 0);
 
 export const RANGE_TRACKING_TF = [1, 3, 5, 15, 30, 60];
