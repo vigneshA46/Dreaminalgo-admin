@@ -31,11 +31,11 @@ export const HeikinAshiOptionsForm = ({ value: v, onChange, disabled }) => {
   return (
     <Paper withBorder radius="md" p="sm" bg="var(--mantine-color-gray-0)">
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
-        <Box title="Candle timeframe" hint={`Heikin Ashi of ${v.timeframe}-min NIFTY candles: a green candle buys a CE, a red candle a PE. The stop is that candle's low / high, then moves with each next candle.`}>
+        <Box title="Candle timeframe" hint={`Heikin Ashi of ${v.timeframe}-min candles of the CE and the PE chart. Buy: green with open = low. Stop: low of the last red candle with open = high. Exit: the next such red candle.`}>
           <SegmentedControl value={String(v.timeframe)} onChange={(x) => set({ timeframe: Number(x) })} data={PIVOT_TIMEFRAMES.map((t) => ({ label: `${t}m`, value: String(t) }))} disabled={disabled} fullWidth />
         </Box>
 
-        <Box title="Strike" hint="Chosen at the moment of entry (a CE ITM is below the ATM, a PE ITM above it).">
+        <Box title="Strike" hint="Picked at 09:16 and kept for the day (a CE ITM is below the ATM, a PE ITM above it).">
           <SegmentedControl value={v.strikeMode} onChange={(x) => set({ strikeMode: x })} data={[{ label: "By LTP", value: "ltp" }, { label: "ATM / ITM / OTM", value: "offset" }]} disabled={disabled} fullWidth />
           {v.strikeMode === "offset" ? (
             <Select value={v.strike} onChange={(x) => x && set({ strike: x })} data={PIVOT_STRIKE_GROUPS.map((g) => ({ group: g.group, items: g.items }))} allowDeselect={false} disabled={disabled} aria-label="Strike" />

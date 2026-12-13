@@ -1,7 +1,7 @@
 // settings for nifty_heikin_ashi_option_buying ("Heikin_ashi_strategy"); same defaults as the backend (heikinAshi.service.js HA_DEFAULTS)
 
 export const HEIKIN_ASHI_DEFAULT_OPTIONS = {
-  timeframe: 5, // NIFTY candles: 1 | 3 | 5 | 15
+  timeframe: 5, // option candles: 1 | 3 | 5 | 15
   strikeMode: "offset", // offset | ltp
   strike: "ATM",
   ltpMode: "nearest",

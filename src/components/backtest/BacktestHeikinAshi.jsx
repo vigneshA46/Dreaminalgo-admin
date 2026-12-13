@@ -9,7 +9,7 @@ const config = {
   title: "Heikin_ashi_strategy",
   endpoint: "/api/backtest/nifty_heikin_ashi_option_buying",
   subtitle:
-    "Intraday option buying on the Heikin Ashi candles of the NIFTY index: a green candle buys a CE, a red candle buys a PE (1 lot, strike chosen at entry). The stop is the signal candle's low (CE) / high (PE) and moves with each next candle, never backwards. Trade start and square-off time, day MTM target / SL. Pick one date or a range.",
+    "Intraday option buying on the Heikin Ashi chart of each option (CE and PE): a green candle with open = low buys at the next candle's open (1 lot, one position at a time, strike picked at 09:16). Stop = the low of the last red candle with open = high before it; a later red candle with open = high exits at the next candle's open. Trade start and square-off time, day MTM target / SL. Pick one date or a range.",
   dateRange: true,
   defaultOptions: HEIKIN_ASHI_DEFAULT_OPTIONS,
   OptionsForm: HeikinAshiOptionsForm,
@@ -19,7 +19,7 @@ const config = {
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
     { label: "CE P&L", value: inr(day.ce.pnl), color: pnlColor(day.ce.pnl) },
     { label: "PE P&L", value: inr(day.pe.pnl), color: pnlColor(day.pe.pnl) },
-    { label: "Trades", value: day.totalTrades, sub: `${day.stopLosses} candle stop` },
+    { label: "Trades", value: day.totalTrades, sub: `${day.stopLosses} stop loss` },
     {
       label: "Win rate",
       value: `${result.summary?.winRatePct ?? 0}%`,
@@ -34,8 +34,7 @@ const config = {
     { header: "Lot (qty)", render: (t) => `${t.lot} (${t.quantity})` },
     { header: "Entry", render: (t) => <PriceTime price={t.entryPrice} time={t.entryTime} /> },
     { header: "Exit", render: (t) => <PriceTime price={t.exitPrice} time={t.exitTime} /> },
-    { header: "First stop (NIFTY)", align: "right", render: (t) => t.initialStop },
-    { header: "Stop at exit", align: "right", render: (t) => t.stopAtExit },
+    { header: "Stop loss", align: "right", render: (t) => t.initialStop ?? "-" },
     { header: "Entry reason", wrap: true, render: (t) => <Text size="xs">{t.entryReason}</Text> },
     { header: "Exit type", wrap: true, render: (t) => <ExitCell t={t} /> },
     { header: "Points", align: "right", render: (t) => <Text size="sm" c={pnlColor(t.points)}>{t.points}</Text> },
