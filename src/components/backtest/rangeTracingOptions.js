@@ -100,12 +100,17 @@ export const rangeEnd = (t) => {
 };
 const rangeStart = (t) => (t.kind === "candle" ? t.start : t.from);
 
+/** the tracked window is complete and lies between 09:15 and 15:00 */
+export const trackingValid = (t) => {
+  const end = rangeEnd(t);
+  return !!end && rangeStart(t) >= "09:15" && end <= "15:00";
+};
+
 /** Enabled / chosen inputs need sensible values. */
 export const rangeTracingOptionsValid = (o) => {
-  const end = rangeEnd(o.tracking);
   return (
     extrasValid(o) &&
-    !!end && rangeStart(o.tracking) >= "09:15" && end <= "15:00" &&
+    trackingValid(o.tracking) &&
     !(Array.isArray(o.skipWeekdays) && o.skipWeekdays.length >= 5) &&
     (o.closeEntry || (o.pointEntry.enabled && Number(o.pointEntry.value) >= 0)) &&
     (!o.pointEntry.enabled || Number(o.pointEntry.value) >= 0) &&

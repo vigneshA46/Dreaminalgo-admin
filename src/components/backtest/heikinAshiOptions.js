@@ -1,9 +1,18 @@
 // settings for nifty_heikin_ashi_option_buying ("Heikin_ashi_strategy"); same defaults as the backend (heikinAshi.service.js HA_DEFAULTS)
 
-import { indicatorsValid } from "./rangeTracingOptions";
+import { indicatorsValid, trackingValid } from "./rangeTracingOptions";
 
 export const HEIKIN_ASHI_DEFAULT_OPTIONS = {
   mode: "option", // option: each option's chart | index: the NIFTY chart
+  entryLine: "none", // none | range
+  rangeCandle: "normal", // normal | heikin candles draw the range
+  tracking: { kind: "candle", start: "09:15", tf: 15, from: "09:15", to: "09:30" }, // candle: start + tf | time: from - to
+  basis: "highlow", // highlow | openclose | close | open | high | low
+  rearmMode: "retest", // retest | colour
+  stopFrom: "candle", // candle | range
+  slLine: "opposite", // opposite | entry
+  slType: "both", // both | close | tick (range stop)
+  slBuffer: 0,
   timeframe: 5, // option candles: 1 | 3 | 5 | 15
   strikeMode: "offset", // offset | ltp
   strike: "ATM",
@@ -20,6 +29,7 @@ export const HEIKIN_ASHI_DEFAULT_OPTIONS = {
   hull: { enabled: false, length: 20 },
   emas: { enabled: false, lengths: [9, 21], crossover: false },
   confirm: { type: "off" }, // off | vwap (option chart)
+  tradeSl: { enabled: false, unit: "points", value: 20 },
   sideTarget: "none", // none | trade
   tradeTarget: { kind: "fixed", unit: "points", value: 30 },
   trail: { mode: "off", start: 20, step: 10, candle: "previous", buffer: 0 }, // off | points | mtm | candle
@@ -40,7 +50,9 @@ export const heikinAshiOptionsValid = (o) =>
   count(o.maxTrades) &&
   count(o.maxPerSide) &&
   indicatorsValid(o) &&
+  (o.entryLine !== "range" || (trackingValid(o.tracking) && (o.stopFrom !== "range" || Number(o.slBuffer) >= 0))) &&
   (o.mode !== "index" || o.confirm.type !== "vwap") &&
+  (!o.tradeSl.enabled || pos(o.tradeSl.value)) &&
   (o.sideTarget !== "trade" || pos(o.tradeTarget.value)) &&
   (!["points", "mtm"].includes(o.trail.mode) || (pos(o.trail.start) && pos(o.trail.step))) &&
   (o.trail.mode !== "candle" || Number(o.trail.buffer) >= 0) &&

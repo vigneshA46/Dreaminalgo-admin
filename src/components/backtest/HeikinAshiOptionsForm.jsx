@@ -3,6 +3,7 @@ import { Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack,
 import { PIVOT_LTP_MODES, PIVOT_STRIKE_GROUPS, PIVOT_TIMEFRAMES } from "./pivotBasedOptions";
 import { haTimesError } from "./heikinAshiOptions";
 import { IndicatorBox } from "./IndicatorBox";
+import { RangeSelectBoxes } from "./RangeSelectBoxes";
 
 const Box = ({ title, hint, right, children }) => (
   <Stack gap={4}>
@@ -30,6 +31,8 @@ export const HeikinAshiOptionsForm = ({ value: v, onChange, disabled }) => {
   const timesError = haTimesError(v);
   const index = v.mode === "index";
   const candleTrail = v.trail.mode === "candle";
+  const useRange = v.entryLine === "range";
+  const rangeStop = useRange && v.stopFrom === "range";
   const money = v.tradeTarget.unit === "points" ? "pts" : "₹";
 
   return (
@@ -45,6 +48,44 @@ export const HeikinAshiOptionsForm = ({ value: v, onChange, disabled }) => {
         <Box title="Candle timeframe" hint={`${v.timeframe}-min Heikin Ashi candles of the ${index ? "NIFTY" : "CE and the PE"} chart.`}>
           <SegmentedControl value={String(v.timeframe)} onChange={(x) => set({ timeframe: Number(x) })} data={PIVOT_TIMEFRAMES.map((t) => ({ label: `${t}m`, value: String(t) }))} disabled={disabled} fullWidth />
         </Box>
+
+        <Box
+          title="Entry range"
+          hint={useRange ? `The signal candle must also close beyond the range line${index ? " (CE above the upper line, PE below the lower one)" : " (above the upper line)"}. Nothing trades before the range is complete.` : "Off: the signal candle alone gives the entry."}
+        >
+          <SegmentedControl value={v.entryLine} onChange={(x) => set({ entryLine: x })} data={[{ label: "None", value: "none" }, { label: "Range", value: "range" }]} disabled={disabled} fullWidth />
+          {useRange && (
+            <>
+              <Text size="xs" fw={500}>Range marked by</Text>
+              <SegmentedControl value={v.rangeCandle} onChange={(x) => set({ rangeCandle: x })} data={[{ label: "Normal candle", value: "normal" }, { label: "Heikin Ashi candle", value: "heikin" }]} disabled={disabled} fullWidth />
+            </>
+          )}
+        </Box>
+
+        {useRange && (
+          <>
+            <RangeSelectBoxes value={v} onChange={onChange} disabled={disabled} singleHint="One line at that value: the signal candle has to close beyond it." />
+
+            <Box title="Re-arm after an exit" hint={v.rearmMode === "retest" ? "The price has to touch the range line again. The day's first entry needs no touch." : "An opposite colour candle has to be seen before the next entry."}>
+              <SegmentedControl value={v.rearmMode} onChange={(x) => set({ rearmMode: x })} data={[{ label: "Retest", value: "retest" }, { label: "Colour change", value: "colour" }]} disabled={disabled} fullWidth />
+            </Box>
+
+            <Box title="Stop loss from" hint={rangeStop ? `${v.slType === "both" ? "Exits on a candle close through the line, or a tick beyond it by the buffer." : v.slType === "close" ? "Exits when a candle closes through the line." : "Exits when the price trades the buffer beyond the line."} The opposite-candle exit still applies.` : "The wick of the last opposite candle with no wick on its own side."}>
+              <SegmentedControl value={v.stopFrom} onChange={(x) => set({ stopFrom: x })} data={[{ label: "Opposite candle", value: "candle" }, { label: "Range line", value: "range" }]} disabled={disabled} fullWidth />
+              {rangeStop && (
+                <>
+                  {(v.basis === "highlow" || v.basis === "openclose") && (
+                    <SegmentedControl value={v.slLine} onChange={(x) => set({ slLine: x })} data={[{ label: "Other line", value: "opposite" }, { label: "Broken line", value: "entry" }]} disabled={disabled} fullWidth />
+                  )}
+                  <Group gap="xs" wrap="nowrap" align="flex-start">
+                    <SegmentedControl value={v.slType} onChange={(x) => set({ slType: x })} data={[{ label: "Close + tick", value: "both" }, { label: "Close", value: "close" }, { label: "Tick", value: "tick" }]} disabled={disabled} />
+                    {num(v.slBuffer, (x) => set({ slBuffer: x }), { disabled: disabled || v.slType === "close", step: 1, leftSection: "buf", "aria-label": "Stop buffer", error: !(Number(v.slBuffer) >= 0) ? "0 or more" : null })}
+                  </Group>
+                </>
+              )}
+            </Box>
+          </>
+        )}
 
         <Box title="Strike" hint={`${index ? "Chosen at the moment of entry" : "Picked at 09:16 and kept for the day"} (a CE ITM is below the ATM, a PE ITM above it).`}>
           <SegmentedControl value={v.strikeMode} onChange={(x) => set({ strikeMode: x })} data={[{ label: "By LTP", value: "ltp" }, { label: "ATM / ITM / OTM", value: "offset" }]} disabled={disabled} fullWidth />
@@ -77,8 +118,22 @@ export const HeikinAshiOptionsForm = ({ value: v, onChange, disabled }) => {
           </Box>
         ))}
 
-        <Box title="Target" hint={v.sideTarget === "trade" ? "A target on every trade, from the option's entry price." : "No target: trades end on the opposite candle, stop, trail, day limit or square off."}>
-          <SegmentedControl value={v.sideTarget} onChange={(x) => set({ sideTarget: x })} data={[{ label: "None", value: "none" }, { label: "Per trade", value: "trade" }]} disabled={disabled} fullWidth />
+        <Box
+          title="Per-trade SL"
+          hint={v.tradeSl.enabled ? `Sells when the option is ${v.tradeSl.value} ${v.tradeSl.unit === "points" ? "points" : "rupees"} below the entry price. The candle stop still applies; the one hit first closes the trade.` : "Off: only the candle stop."}
+          right={<Switch size="sm" checked={v.tradeSl.enabled} onChange={(e) => sub("tradeSl", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Per-trade SL" />}
+        >
+          <Group gap="xs" wrap="nowrap" align="flex-start">
+            <SegmentedControl value={v.tradeSl.unit} onChange={(x) => sub("tradeSl", { unit: x, value: x === "points" ? 20 : 1500 })} data={[{ label: "Pts", value: "points" }, { label: "₹", value: "mtm" }]} disabled={disabled || !v.tradeSl.enabled} />
+            {num(v.tradeSl.value, (x) => sub("tradeSl", { value: x }), { disabled: disabled || !v.tradeSl.enabled, min: 0.5, step: v.tradeSl.unit === "points" ? 5 : 500, leftSection: v.tradeSl.unit === "points" ? "pts" : "₹", thousandSeparator: ",", "aria-label": "Per-trade SL value", error: v.tradeSl.enabled && !pos(v.tradeSl.value) ? "Above 0" : null })}
+          </Group>
+        </Box>
+
+        <Box
+          title="Per-trade profit target"
+          hint={v.sideTarget === "trade" ? "Sells at this profit on each trade, from the option's entry price." : "Off: no profit target."}
+          right={<Switch size="sm" checked={v.sideTarget === "trade"} onChange={(e) => set({ sideTarget: e.currentTarget.checked ? "trade" : "none" })} disabled={disabled} aria-label="Per-trade profit target" />}
+        >
           {v.sideTarget === "trade" && (
             <>
               <SegmentedControl value={v.tradeTarget.kind} onChange={(x) => sub("tradeTarget", { kind: x })} data={[{ label: "Fixed", value: "fixed" }, { label: "Recover loss + target", value: "recover" }]} disabled={disabled} fullWidth />

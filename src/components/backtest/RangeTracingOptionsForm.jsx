@@ -1,9 +1,10 @@
 import React from "react";
 import { ActionIcon, Button, Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, TextInput } from "@mantine/core";
 import { IndicatorBox } from "./IndicatorBox";
+import { RangeSelectBoxes } from "./RangeSelectBoxes";
 import { SkipWeekdaysField } from "./SkipWeekdaysField";
 import { PIVOT_LTP_MODES, PIVOT_STRIKE_GROUPS, PIVOT_TIMEFRAMES } from "./pivotBasedOptions";
-import { RANGE_BASES, RANGE_TRACKING_TF, rangeEnd, rangeTimesError } from "./rangeTracingOptions";
+import { rangeTimesError } from "./rangeTracingOptions";
 
 const Box = ({ title, hint, right, children }) => (
   <Stack gap={4}>
@@ -81,28 +82,12 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
 
         {!noRange && (
           <>
-        <Box title="Range tracked by" hint={`${v.tracking.kind === "candle" ? "One candle from the start time" : "Everything between from and to"}${rangeEnd(v.tracking) ? `; the range is complete at ${rangeEnd(v.tracking)} and nothing trades before that` : ""}.`}>
-          <SegmentedControl value={v.tracking.kind} onChange={(x) => sub("tracking", { kind: x })} data={[{ label: "Candle", value: "candle" }, { label: "Time", value: "time" }]} disabled={disabled} fullWidth />
-          {v.tracking.kind === "candle" ? (
-            <Group gap="xs" wrap="nowrap" align="flex-start">
-              <input type="time" value={v.tracking.start} onChange={(e) => sub("tracking", { start: e.target.value })} disabled={disabled} aria-label="Candle start" style={{ flex: 1, padding: 6, borderRadius: 6, border: "1px solid var(--mantine-color-gray-4)" }} />
-              <Select value={String(v.tracking.tf)} onChange={(x) => x && sub("tracking", { tf: Number(x) })} data={RANGE_TRACKING_TF.map((t) => ({ label: `${t} min`, value: String(t) }))} allowDeselect={false} disabled={disabled} aria-label="Candle timeframe" w={110} />
-            </Group>
-          ) : (
-            <Group gap="xs" wrap="nowrap" align="flex-start">
-              <input type="time" value={v.tracking.from} onChange={(e) => sub("tracking", { from: e.target.value })} disabled={disabled} aria-label="From" style={{ flex: 1, padding: 6, borderRadius: 6, border: "1px solid var(--mantine-color-gray-4)" }} />
-              <Text size="sm" mt={6}>
-                to
-              </Text>
-              <input type="time" value={v.tracking.to} onChange={(e) => sub("tracking", { to: e.target.value })} disabled={disabled} aria-label="To" style={{ flex: 1, padding: 6, borderRadius: 6, border: "1px solid var(--mantine-color-gray-4)" }} />
-            </Group>
-          )}
-          {!rangeEnd(v.tracking) && <Text size="xs" c="red">Enter valid times (from before to).</Text>}
-        </Box>
-
-        <Box title="Range lines" hint={v.basis === "highlow" ? "Upper line = highest high, lower line = lowest low of the range." : v.basis === "openclose" ? "Upper line = the larger of the open and the close, lower line = the smaller." : (sell ? "One line at that value: a break below it sells (index: above it sells a PE), a close back through it is the stop." : "One line at that value: above it buys, a close back below it is the stop (index: below it buys a PE).")}>
-          <Select value={v.basis} onChange={(x) => x && set({ basis: x })} data={RANGE_BASES} allowDeselect={false} disabled={disabled} aria-label="Range lines" />
-        </Box>
+        <RangeSelectBoxes
+          value={v}
+          onChange={onChange}
+          disabled={disabled}
+          singleHint={sell ? "One line at that value: a break below it sells (index: above it sells a PE), a close back through it is the stop." : "One line at that value: above it buys, a close back below it is the stop (index: below it buys a PE)."}
+        />
           </>
         )}
 
