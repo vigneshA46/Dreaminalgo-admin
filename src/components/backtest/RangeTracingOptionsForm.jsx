@@ -32,6 +32,7 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
   const heikin = v.candleType === "heikin";
   const noRange = v.entryLine === "none";
   const candleTrail = v.trail.mode === "candle";
+  const colourStop = v.slType === "colour";
   const timesError = rangeTimesError(v);
   const candleName = heikin ? "Heikin Ashi" : "normal";
   const pos = (x) => Number(x) > 0;
@@ -60,7 +61,7 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
         </Box>
 
         <Box title="Candle type" hint={heikin ? "Entry, stop, trailing and indicators read Heikin Ashi candles. Trades still fill at real prices." : "Ordinary candles."}>
-          <SegmentedControl value={v.candleType} onChange={(x) => set({ candleType: x })} data={[{ label: "Normal", value: "normal" }, { label: "Heikin Ashi", value: "heikin" }]} disabled={disabled} fullWidth />
+          <SegmentedControl value={v.candleType} onChange={(x) => set({ candleType: x, ...(x === "normal" && v.slType === "colour" ? { slType: "both" } : {}) })} data={[{ label: "Normal", value: "normal" }, { label: "Heikin Ashi", value: "heikin" }]} disabled={disabled} fullWidth />
           {heikin && !noRange && (
             <>
               <Text size="xs" fw={500}>Range marked by</Text>
@@ -130,12 +131,16 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
           {num(v.pointEntry.value, (x) => sub("pointEntry", { value: x }), { disabled: disabled || !v.pointEntry.enabled, min: 0, step: 1, leftSection: "pts", "aria-label": "Buffer points", error: v.pointEntry.enabled && !(Number(v.pointEntry.value) >= 0) ? "0 or more" : null })}
         </Box>
 
-        <Box title="Stop loss" hint={candleTrail ? "The candle trail below is the stop, from the entry on. This setting chooses how it is hit." : noRange ? "The signal candle's low / high." : `${index ? "On the NIFTY chart. " : ""}${v.basis === "highlow" || v.basis === "openclose" ? (v.slLine === "opposite" ? "On the other line of the range. " : "Back through the broken line. ") : "Back through the line. "}${v.slType === "both" ? "Exits on a candle close through it, or a tick beyond it by the buffer." : v.slType === "close" ? "Exits when a candle closes through it." : "Exits when the price trades the buffer beyond it."}`}>
-          {!noRange && !candleTrail && (v.basis === "highlow" || v.basis === "openclose") && (
+        <Box title="Stop loss" hint={colourStop ? `No line stop: the trade is closed after ${v.colourExit.value} opposite Heikin Ashi candle${Number(v.colourExit.value) === 1 ? "" : "s"} in a row, at the next candle's open.${candleTrail ? " The candle trail below also applies, hit on a tick." : ""}` : candleTrail ? "The candle trail below is the stop, from the entry on. This setting chooses how it is hit." : noRange ? "The signal candle's low / high." : `${index ? "On the NIFTY chart. " : ""}${v.basis === "highlow" || v.basis === "openclose" ? (v.slLine === "opposite" ? "On the other line of the range. " : "Back through the broken line. ") : "Back through the line. "}${v.slType === "both" ? "Exits on a candle close through it, or a tick beyond it by the buffer." : v.slType === "close" ? "Exits when a candle closes through it." : "Exits when the price trades the buffer beyond it."}`}>
+          {!noRange && !candleTrail && !colourStop && (v.basis === "highlow" || v.basis === "openclose") && (
             <SegmentedControl value={v.slLine} onChange={(x) => set({ slLine: x })} data={[{ label: "Other line", value: "opposite" }, { label: "Broken line", value: "entry" }]} disabled={disabled} fullWidth />
           )}
-          <SegmentedControl value={v.slType} onChange={(x) => set({ slType: x })} data={[{ label: "Close + tick", value: "both" }, { label: "Close", value: "close" }, { label: "Tick", value: "tick" }]} disabled={disabled} fullWidth />
-          {num(v.slBuffer, (x) => set({ slBuffer: x }), { disabled: disabled || candleTrail || v.slType === "close", min: 0, step: 1, leftSection: "buf", "aria-label": "Tick stop buffer", error: !(Number(v.slBuffer) >= 0) ? "0 or more" : null })}
+          <SegmentedControl value={v.slType} onChange={(x) => set({ slType: x })} data={[{ label: "Close + tick", value: "both" }, { label: "Close", value: "close" }, { label: "Tick", value: "tick" }, ...(heikin ? [{ label: "Colour change", value: "colour" }] : [])]} disabled={disabled} fullWidth />
+          {colourStop ? (
+            num(v.colourExit.value, (x) => sub("colourExit", { value: x }), { min: 1, max: 20, step: 1, allowDecimal: false, leftSection: "in a row", leftSectionWidth: 70, "aria-label": "Opposite candles that stop the trade", error: !whole(v.colourExit.value, 1, 20) ? "1 to 20" : null })
+          ) : (
+            num(v.slBuffer, (x) => set({ slBuffer: x }), { disabled: disabled || candleTrail || v.slType === "close", min: 0, step: 1, leftSection: "buf", "aria-label": "Tick stop buffer", error: !(Number(v.slBuffer) >= 0) ? "0 or more" : null })
+          )}
         </Box>
 
         <Box
@@ -256,10 +261,10 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
 
         <Box
           title="Colour change exit"
-          hint={v.colourExit.enabled ? `Exits after ${v.colourExit.value} opposite ${candleName} candle${Number(v.colourExit.value) === 1 ? "" : "s"} in a row. Works together with any stop or trail.` : "Off."}
-          right={<Switch size="sm" checked={v.colourExit.enabled} onChange={(e) => sub("colourExit", { enabled: e.currentTarget.checked })} disabled={disabled} aria-label="Colour change exit" />}
+          hint={colourStop ? "Already on: it is the stop loss type, set in the Stop loss box." : v.colourExit.enabled ? `Exits after ${v.colourExit.value} opposite ${candleName} candle${Number(v.colourExit.value) === 1 ? "" : "s"} in a row. Works together with any stop or trail.` : "Off."}
+          right={<Switch size="sm" checked={v.colourExit.enabled || colourStop} onChange={(e) => sub("colourExit", { enabled: e.currentTarget.checked })} disabled={disabled || colourStop} aria-label="Colour change exit" />}
         >
-          {num(v.colourExit.value, (x) => sub("colourExit", { value: x }), { disabled: disabled || !v.colourExit.enabled, min: 1, max: 20, step: 1, allowDecimal: false, leftSection: "in a row", leftSectionWidth: 70, "aria-label": "Consecutive opposite candles", error: v.colourExit.enabled && !whole(v.colourExit.value, 1, 20) ? "1 to 20" : null })}
+          {!colourStop && num(v.colourExit.value, (x) => sub("colourExit", { value: x }), { disabled: disabled || !v.colourExit.enabled, min: 1, max: 20, step: 1, allowDecimal: false, leftSection: "in a row", leftSectionWidth: 70, "aria-label": "Consecutive opposite candles", error: v.colourExit.enabled && !whole(v.colourExit.value, 1, 20) ? "1 to 20" : null })}
         </Box>
 
         <IndicatorBox

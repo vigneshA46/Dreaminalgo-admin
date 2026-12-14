@@ -27,7 +27,7 @@ export const RANGE_TRACING_DEFAULT_OPTIONS = {
   strikeChange: { enabled: false, lower: 100, upper: 250 },
   closeEntry: true,
   pointEntry: { enabled: false, value: 5 },
-  slType: "both", // both | close | tick
+  slType: "both", // both | close | tick | colour (Heikin Ashi only)
   slBuffer: 0,
   slLine: "opposite", // opposite | entry
   tradeSl: { enabled: false, unit: "points", value: 20 },
@@ -74,7 +74,8 @@ const extrasValid = (o) =>
   !rangeTimesError(o) &&
   (o.entryLine !== "none" || o.closeEntry) &&
   (!o.maxPerSide.enabled || whole(o.maxPerSide.value, 1, 100)) &&
-  (!o.colourExit.enabled || whole(o.colourExit.value, 1, 20)) &&
+  (!(o.colourExit.enabled || o.slType === "colour") || whole(o.colourExit.value, 1, 20)) &&
+  (o.slType !== "colour" || o.candleType === "heikin") &&
   indicatorsValid(o) &&
   (o.trail.mode !== "candle" || Number(o.trail.buffer) >= 0);
 
