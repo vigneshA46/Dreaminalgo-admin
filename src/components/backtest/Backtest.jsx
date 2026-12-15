@@ -7,6 +7,13 @@ import BacktestAccess from "./BacktestAccess";
 // one card per strategy that has a backtest API
 const strategies = [
   {
+    title: "multi_indicator_holding_strategy",
+    description:
+      "Signals from the NIFTY chart, trades in options: an EMA 5 / 10 crossover with MACD, Supertrend and RSI agreeing buys a CE or a PE; any one turning opposite exits. Held over days or intraday, lots alternating 2 / 4.",
+    tags: ["NIFTY", "Options", "Multi indicator"],
+    path: "/backtest/multi-indicator-holding",
+  },
+  {
     title: "Heikin_ashi_strategy",
     description:
       "NIFTY intraday option buying on the Heikin Ashi candles of the NIFTY index: a green candle buys a CE, a red candle buys a PE. Stop at the signal candle's low / high, moving with each next candle. Timeframe, strike, trade start / square-off time and day MTM limits.",

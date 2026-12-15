@@ -31,6 +31,7 @@ import Backtest from './components/backtest/Backtest';
 import BacktestPivotCum from './components/backtest/BacktestPivotCum';
 import BacktestRangeTracing from './components/backtest/BacktestRangeTracing';
 import BacktestSupertrendStrategy from './components/backtest/BacktestSupertrendStrategy';
+import BacktestMultiIndicator from './components/backtest/BacktestMultiIndicator';
 import BacktestHeikinAshi from './components/backtest/BacktestHeikinAshi';
 import BacktestReversalLevels from './components/backtest/BacktestReversalLevels';
 import BacktestPivotBuffer from './components/backtest/BacktestPivotBuffer';
@@ -96,6 +97,7 @@ function App() {
           <Route path='backtest/pivot-cumulative-option-buying' element={<BacktestPivotCum/>} />
           <Route path='backtest/range-tracing-strategy' element={<BacktestRangeTracing/>} />
           <Route path='backtest/supertrend-strategy' element={<BacktestSupertrendStrategy/>} />
+          <Route path='backtest/multi-indicator-holding' element={<BacktestMultiIndicator/>} />
           <Route path='backtest/heikin-ashi-strategy' element={<BacktestHeikinAshi/>} />
           <Route path='backtest/reversal-levels-strategy' element={<BacktestReversalLevels/>} />
           <Route path='backtest/nifty-option-pivot-buffer' element={<BacktestPivotBuffer/>} />
