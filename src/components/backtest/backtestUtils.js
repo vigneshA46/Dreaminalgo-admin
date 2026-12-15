@@ -26,5 +26,6 @@ export const exitColor = {
   DAY_SL: "red",
   TSL: "teal",
   TRADE_SL: "red",
+  BUFFER: "red",
   FORCE: "orange",
 };

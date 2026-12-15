@@ -9,7 +9,7 @@ import { SDFIB_DEFAULT_OPTIONS, sdFibOptionsValid } from "./sdFibOptions";
 const config = {
   title: "nifty_sd_fib_buy_above_st",
   subtitle:
-    "NIFTY ATM CE and PE of the day, each on its own. Levels come from a one-year NIFTY daily volatility (average + 1 SD of the daily log returns) × the option's 09:15 open; only BUY ABOVE (0.2611 × the 1SD range) trades, the other 14 levels are reference. Entry: a close above the chosen level (BUY ABOVE by default; any of the 15) on the entry timeframe, plus a tick through BUY ABOVE + 8, with the option's Supertrend bullish; optional retest of the level. Only exits: Supertrend bearish on a close of the exit timeframe, and 15:14. Inputs: entry / exit timeframes, Supertrend scale, strike (ATM / ITM / OTM or by LTP at 09:16), entry level, retest, day MTM target / SL and an option-gap shift. 1 lot, re-entries allowed. Pick one date or a range.",
+    "NIFTY ATM CE and PE of the day, each on its own. Levels come from a one-year NIFTY daily volatility (average + 1 SD of the daily log returns) × the option's 09:15 open; only BUY ABOVE (0.2611 × the 1SD range) trades, the other 14 levels are reference. Entry: a close above the chosen level (BUY ABOVE by default; any of the 15) on the entry timeframe, plus a tick through BUY ABOVE + 8, with the option's Supertrend bullish; optional retest of the level. Exits: Supertrend bearish on a close of the exit timeframe, 15:14, and an optional buffer exit on a tick a set number of points below the entry level. Inputs: entry / exit timeframes, Supertrend scale, strike (ATM / ITM / OTM or by LTP at 09:16), entry level, retest, day MTM target / SL and an option-gap shift. 1 lot, re-entries allowed. Pick one date or a range.",
   endpoint: "/api/backtest/nifty_sd_fib_buy_above_st",
   dateRange: true,
   defaultOptions: SDFIB_DEFAULT_OPTIONS,
@@ -20,7 +20,7 @@ const config = {
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
     { label: "CE P&L", value: inr(day.ce.pnl), color: pnlColor(day.ce.pnl) },
     { label: "PE P&L", value: inr(day.pe.pnl), color: pnlColor(day.pe.pnl) },
-    { label: "Trades", value: day.totalTrades, sub: `${day.tickEntries} tick · ${day.candleEntries} candle${day.retestEntries ? ` · ${day.retestEntries} retest` : ""}` },
+    { label: "Trades", value: day.totalTrades, sub: `${day.tickEntries} tick · ${day.candleEntries} candle${day.retestEntries ? ` · ${day.retestEntries} retest` : ""}${day.bufferExits ? ` · ${day.bufferExits} buffer exit` : ""}` },
     {
       label: "Win rate",
       value: `${result.summary?.winRatePct ?? 0}%`,

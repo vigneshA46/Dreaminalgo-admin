@@ -175,6 +175,52 @@ export const SdFibOptionsForm = ({ value, onChange, disabled, levels = SDFIB_LEV
             </Text>
           </Stack>
 
+          <Stack gap={4}>
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" fw={500}>
+                Buffer exit below the entry level
+              </Text>
+              <Switch size="sm" checked={value.bufferExit.enabled} onChange={(e) => onChange({ ...value, bufferExit: { ...value.bufferExit, enabled: e.currentTarget.checked } })} disabled={disabled} aria-label="Buffer exit" />
+            </Group>
+            <NumberInput
+              value={value.bufferExit.value}
+              onChange={(v) => onChange({ ...value, bufferExit: { ...value.bufferExit, value: v } })}
+              min={0.05}
+              step={1}
+              decimalScale={2}
+              leftSection="pts"
+              disabled={disabled || !value.bufferExit.enabled}
+              aria-label="Buffer exit points"
+              error={value.bufferExit.enabled && !(Number(value.bufferExit.value) > 0) ? "Above 0" : null}
+            />
+            <Text size="xs" c="dimmed">
+              {value.bufferExit.enabled ? `Exits on a tick ${value.bufferExit.value} points below the entry trigger level (the level itself, not the fill price). The Supertrend exit stays.` : "Off: no point stop."}
+            </Text>
+          </Stack>
+
+          <Stack gap={4}>
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" fw={500}>
+                Max trades per day
+              </Text>
+              <Switch size="sm" checked={value.maxTrades.enabled} onChange={(e) => onChange({ ...value, maxTrades: { ...value.maxTrades, enabled: e.currentTarget.checked } })} disabled={disabled} aria-label="Max trades per day" />
+            </Group>
+            <NumberInput
+              value={value.maxTrades.value}
+              onChange={(v) => onChange({ ...value, maxTrades: { ...value.maxTrades, value: v } })}
+              min={1}
+              max={100}
+              step={1}
+              allowDecimal={false}
+              disabled={disabled || !value.maxTrades.enabled}
+              aria-label="Max trades"
+              error={value.maxTrades.enabled && !(Number.isInteger(Number(value.maxTrades.value)) && value.maxTrades.value >= 1 && value.maxTrades.value <= 100) ? "1 to 100" : null}
+            />
+            <Text size="xs" c="dimmed">
+              {value.maxTrades.enabled ? "CE and PE together. No new entry once they are used up." : "Off: no limit."}
+            </Text>
+          </Stack>
+
           <SkipWeekdaysField value={value.skipWeekdays} onChange={(skipWeekdays) => onChange({ ...value, skipWeekdays })} disabled={disabled} />
         </SimpleGrid>
       </Paper>

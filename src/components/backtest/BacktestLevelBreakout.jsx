@@ -189,7 +189,7 @@ const config = {
   title: "nifty_option_level_breakout",
   subtitle:
     "NIFTY CE + PE, one strike each fixed all day (ATM / ITM / OTM or by premium, picked at 09:16). range = prev-day (H − L) × 26.11%, buy above = open + range, T1–T11 every range. " +
-    "Settings: entry and exit timeframes, Supertrend scale, entry level (buy above or T1–T11), candle-close and / or tick (level + 8) entry, retest, target level (reached = that option is done for the day), no-trade weekdays, day MTM target / SL and an option-gap shift. " +
+    "Settings: entry and exit timeframes, Supertrend scale, entry level (buy above or T1–T11), candle-close and / or tick (level + 8) entry, retest, buffer exit (points below the entry level), target level (reached = that option is done for the day), no-trade weekdays, day MTM target / SL and an option-gap shift. " +
     "Exit: the option's Supertrend turning sell (square off 15:14). Pick one date or a range; a range shows overall analysis with one dropdown per day.",
   endpoint: "/api/backtest/nifty_option_level_breakout",
   dateRange: true,
@@ -201,7 +201,7 @@ const config = {
     { label: "Day P&L", value: inr(day.dayPnl), color: pnlColor(day.dayPnl) },
     { label: "CE P&L", value: inr(day.ce.pnl), color: pnlColor(day.ce.pnl) },
     { label: "PE P&L", value: inr(day.pe.pnl), color: pnlColor(day.pe.pnl) },
-    { label: "Trades", value: day.totalTrades, sub: `${day.trails} Supertrend exit${day.trails === 1 ? "" : "s"}` },
+    { label: "Trades", value: day.totalTrades, sub: `${day.trails} Supertrend exit${day.trails === 1 ? "" : "s"}${day.bufferExits ? ` · ${day.bufferExits} buffer exit` : ""}` },
     {
       label: "Win rate",
       value: `${result.summary?.winRatePct ?? 0}%`,
