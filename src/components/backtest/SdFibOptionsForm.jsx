@@ -1,5 +1,5 @@
 import React from "react";
-import { Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text } from "@mantine/core";
+import { ActionIcon, Button, Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text } from "@mantine/core";
 import { SkipWeekdaysField } from "./SkipWeekdaysField";
 import { DayLimitOptionsForm } from "./DayLimitOptionsForm";
 import { SDFIB_LEVELS, SDFIB_LTP_MODES, SDFIB_STRIKE_GROUPS, SDFIB_TIMEFRAMES } from "./sdFibOptions";
@@ -195,6 +195,39 @@ export const SdFibOptionsForm = ({ value, onChange, disabled, levels = SDFIB_LEV
             />
             <Text size="xs" c="dimmed">
               {value.bufferExit.enabled ? `Exits on a tick ${value.bufferExit.value} points below the entry trigger level (the level itself, not the fill price). The Supertrend exit stays.` : "Off: no point stop."}
+            </Text>
+          </Stack>
+
+          <Stack gap={4}>
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" fw={500}>
+                No new entries between
+              </Text>
+              <Switch size="sm" checked={value.noEntry.enabled} onChange={(e) => onChange({ ...value, noEntry: { ...value.noEntry, enabled: e.currentTarget.checked } })} disabled={disabled} aria-label="No entry ranges" />
+            </Group>
+            {value.noEntry.ranges.map((r, i) => {
+              const okT = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+              const bad = value.noEntry.enabled && !(okT(r.from) && okT(r.to) && r.from < r.to);
+              const edit = (patch) => onChange({ ...value, noEntry: { ...value.noEntry, ranges: value.noEntry.ranges.map((x, j) => (j === i ? { ...x, ...patch } : x)) } });
+              const style = { flex: 1, padding: 6, borderRadius: 6, border: `1px solid ${bad ? "var(--mantine-color-red-6)" : "var(--mantine-color-gray-4)"}` };
+              return (
+                <Group key={i} gap="xs" wrap="nowrap" align="flex-start">
+                  <input type="time" value={r.from} onChange={(e) => edit({ from: e.target.value })} disabled={disabled || !value.noEntry.enabled} aria-label="From" style={style} />
+                  <Text size="sm" mt={6}>
+                    to
+                  </Text>
+                  <input type="time" value={r.to} onChange={(e) => edit({ to: e.target.value })} disabled={disabled || !value.noEntry.enabled} aria-label="To" style={style} />
+                  <ActionIcon variant="subtle" color="red" mt={2} disabled={disabled || !value.noEntry.enabled || value.noEntry.ranges.length <= 1} onClick={() => onChange({ ...value, noEntry: { ...value.noEntry, ranges: value.noEntry.ranges.filter((_, j) => j !== i) } })} aria-label="Remove range">
+                    ✕
+                  </ActionIcon>
+                </Group>
+              );
+            })}
+            <Button size="xs" variant="light" disabled={disabled || !value.noEntry.enabled || value.noEntry.ranges.length >= 10} onClick={() => onChange({ ...value, noEntry: { ...value.noEntry, ranges: [...value.noEntry.ranges, { from: "14:00", to: "14:30" }] } })}>
+              Add range
+            </Button>
+            <Text size="xs" c="dimmed">
+              {value.noEntry.enabled ? "Only new entries are blocked; open trades run on. From is included, to is not." : "Off: entries any time from 09:17 to 15:14."}
             </Text>
           </Stack>
 

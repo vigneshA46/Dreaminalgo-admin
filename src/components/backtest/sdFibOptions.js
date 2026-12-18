@@ -17,6 +17,7 @@ export const SDFIB_DEFAULT_OPTIONS = {
   tickEntry: true, // enter on a tick at level + 8 (not with the retest)
   targetLevel: "off", // off | a level above the entry level: reached = trade closed, that option done for the day
   retest: false,
+  noEntry: { enabled: false, ranges: [{ from: "12:00", to: "13:30" }] }, // no new entries inside these ranges
   maxTrades: { enabled: false, value: 2 }, // trades per day, CE and PE together
   bufferExit: { enabled: false, value: 10 }, // exit on a tick this many points below the entry level
   skipWeekdays: [], // weekdays with no trades
@@ -41,6 +42,7 @@ export const SDFIB_LTP_MODES = [
 
 export const sdFibOptionsValid = (o, levels = SDFIB_LEVELS) =>
   dayLimitOptionsValid(o) &&
+  (!o.noEntry.enabled || (o.noEntry.ranges.length >= 1 && o.noEntry.ranges.length <= 10 && o.noEntry.ranges.every((r) => /^([01]\d|2[0-3]):[0-5]\d$/.test(r.from) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.to) && r.from < r.to))) &&
   (!o.maxTrades.enabled || (Number.isInteger(Number(o.maxTrades.value)) && Number(o.maxTrades.value) >= 1 && Number(o.maxTrades.value) <= 100)) &&
   (!o.bufferExit.enabled || Number(o.bufferExit.value) > 0) &&
   !(Array.isArray(o.skipWeekdays) && o.skipWeekdays.length >= 5) &&
