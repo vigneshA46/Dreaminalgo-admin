@@ -7,6 +7,13 @@ import BacktestAccess from "./BacktestAccess";
 // one card per strategy that has a backtest API
 const strategies = [
   {
+    title: "Gann_levels_strategy",
+    description:
+      "Gann lines from the day's first price (bullish = open + 0.01%, bearish = open - 0.154%). Option based: a candle of the option closing above its own bullish line buys it. Index based: a NIFTY close above the bullish line buys a CE, below the bearish line a PE. Trade target / SL in points, day limits, max trades.",
+    tags: ["NIFTY", "Options", "Gann levels"],
+    path: "/backtest/gann-levels-strategy",
+  },
+  {
     title: "multi_indicator_holding_strategy",
     description:
       "Signals from the NIFTY chart, trades in options: an EMA 5 / 10 crossover with MACD, Supertrend and RSI agreeing buys a CE or a PE; any one turning opposite exits. Held over days or intraday, lots alternating 2 / 4.",

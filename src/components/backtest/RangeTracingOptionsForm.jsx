@@ -131,6 +131,16 @@ export const RangeTracingOptionsForm = ({ value: v, onChange, disabled }) => {
           {num(v.pointEntry.value, (x) => sub("pointEntry", { value: x }), { disabled: disabled || !v.pointEntry.enabled, min: 0, step: 1, leftSection: "pts", "aria-label": "Buffer points", error: v.pointEntry.enabled && !(Number(v.pointEntry.value) >= 0) ? "0 or more" : null })}
         </Box>
 
+        {!noRange && (
+          <Box
+            title="Stop for tick entries"
+            hint={v.pointStop.enabled ? `Only for trades that entered on the point based tick: exit when a tick is ${v.pointStop.value} points beyond the stop line, or a candle closes beyond it (this replaces the stop loss setting below for those trades; candle-close entries keep it). Stops a tick entry being taken and stopped again inside one candle.${colourStop || candleTrail ? " Not used while the colour change stop or the candle trail is on." : ""}` : "Off: tick entries use the stop loss setting below."}
+            right={<Switch size="sm" checked={v.pointStop.enabled} onChange={(e) => sub("pointStop", { enabled: e.currentTarget.checked })} disabled={disabled || !v.pointEntry.enabled} aria-label="Stop for tick entries" />}
+          >
+            {num(v.pointStop.value, (x) => sub("pointStop", { value: x }), { disabled: disabled || !v.pointEntry.enabled || !v.pointStop.enabled, min: 0, step: 1, leftSection: "pts", "aria-label": "Tick entry stop points", error: v.pointStop.enabled && !(Number(v.pointStop.value) >= 0) ? "0 or more" : null })}
+          </Box>
+        )}
+
         <Box title="Stop loss" hint={colourStop ? `No line stop: the trade is closed after ${v.colourExit.value} opposite Heikin Ashi candle${Number(v.colourExit.value) === 1 ? "" : "s"} in a row, at the next candle's open.${candleTrail ? " The candle trail below also applies, hit on a tick." : ""}` : candleTrail ? "The candle trail below is the stop, from the entry on. This setting chooses how it is hit." : noRange ? "The signal candle's low / high." : `${index ? "On the NIFTY chart. " : ""}${v.basis === "highlow" || v.basis === "openclose" ? (v.slLine === "opposite" ? "On the other line of the range. " : "Back through the broken line. ") : "Back through the line. "}${v.slType === "both" ? "Exits on a candle close through it, or a tick beyond it by the buffer." : v.slType === "close" ? "Exits when a candle closes through it." : "Exits when the price trades the buffer beyond it."}`}>
           {!noRange && !candleTrail && !colourStop && (v.basis === "highlow" || v.basis === "openclose") && (
             <SegmentedControl value={v.slLine} onChange={(x) => set({ slLine: x })} data={[{ label: "Other line", value: "opposite" }, { label: "Broken line", value: "entry" }]} disabled={disabled} fullWidth />

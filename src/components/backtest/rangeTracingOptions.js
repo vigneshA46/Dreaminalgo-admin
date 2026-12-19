@@ -27,6 +27,7 @@ export const RANGE_TRACING_DEFAULT_OPTIONS = {
   strikeChange: { enabled: false, lower: 100, upper: 250 },
   closeEntry: true,
   pointEntry: { enabled: false, value: 5 },
+  pointStop: { enabled: false, value: 8 }, // trades entered on a tick: stop = a tick this many points beyond the line + a candle close beyond it
   slType: "both", // both | close | tick | colour (Heikin Ashi only)
   slBuffer: 0,
   slLine: "opposite", // opposite | entry
@@ -115,6 +116,7 @@ export const rangeTracingOptionsValid = (o) => {
     !(Array.isArray(o.skipWeekdays) && o.skipWeekdays.length >= 5) &&
     (o.closeEntry || (o.pointEntry.enabled && Number(o.pointEntry.value) >= 0)) &&
     (!o.pointEntry.enabled || Number(o.pointEntry.value) >= 0) &&
+    (!o.pointStop.enabled || Number(o.pointStop.value) >= 0) &&
     (o.strikeMode !== "ltp" || pos(o.ltpValue)) &&
     (o.mode === "index" || !o.strikeChange.enabled || (pos(o.strikeChange.lower) && Number(o.strikeChange.upper) >= Number(o.strikeChange.lower) + 10)) &&
     Number(o.slBuffer) >= 0 &&
