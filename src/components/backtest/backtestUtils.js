@@ -1,9 +1,16 @@
 // formatting helpers shared by the backtest pages
 
+// the money symbol of the market being shown: "₹" (NIFTY) or "$" (gold). The run page sets it before it draws a result.
+let moneySymbol = "₹";
+export const setMarketMoney = (market) => {
+  moneySymbol = market === "xauusd" ? "$" : "₹";
+};
+export const isGoldMarket = () => moneySymbol === "$";
+
 export const inr = (x) => {
   if (x === null || x === undefined || Number.isNaN(Number(x))) return "-";
   const n = Number(x);
-  return `${n < 0 ? "-" : ""}₹${Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+  return `${n < 0 ? "-" : ""}${moneySymbol}${Math.abs(n).toLocaleString(moneySymbol === "$" ? "en-US" : "en-IN", { maximumFractionDigits: 0 })}`;
 };
 
 export const pnlColor = (x) => (x > 0 ? "teal" : x < 0 ? "red" : "gray");

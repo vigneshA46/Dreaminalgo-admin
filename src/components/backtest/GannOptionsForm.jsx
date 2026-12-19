@@ -47,7 +47,8 @@ const Toggle = ({ title, help, value, onChange, disabled, unit, step = 1, whole 
 );
 
 /** Settings for nifty_gann_levels_strategy. */
-export const GannOptionsForm = ({ value, onChange, disabled }) => {
+export const GannOptionsForm = ({ value, onChange, disabled, market }) => {
+  const gold = market === "xauusd";
   const set = (patch) => onChange({ ...value, ...patch });
   const index = value.mode === "index";
   const points = value.limitUnit === "points";
@@ -61,20 +62,21 @@ export const GannOptionsForm = ({ value, onChange, disabled }) => {
 
         <Field
           title="Based on"
-          help={index ? "Lines from the NIFTY 09:15 open. A close above the bullish line buys a CE, below the bearish line buys a PE. One position at a time." : "At 09:16 the CE and PE strikes are picked. Each option has its own lines from its 09:15 open; a close above its bullish line buys it."}
+          help={gold ? (index ? "Lines from the gold price at the window start. A close above the bullish line buys, below the bearish line sells. One position at a time." : "Each side has its own lines: BUY = gold, SELL = mirrored gold (it rises when gold falls). A close above a side's bullish line enters it.") : index ? "Lines from the NIFTY 09:15 open. A close above the bullish line buys a CE, below the bearish line buys a PE. One position at a time." : "At 09:16 the CE and PE strikes are picked. Each option has its own lines from its 09:15 open; a close above its bullish line buys it."}
         >
           <SegmentedControl
             value={value.mode}
             onChange={(v) => set({ mode: v })}
             data={[
-              { label: "Option based", value: "option" },
-              { label: "Index based", value: "index" },
+              { label: gold ? "Side based" : "Option based", value: "option" },
+              { label: gold ? "Gold based" : "Index based", value: "index" },
             ]}
             disabled={disabled}
             fullWidth
           />
         </Field>
 
+        {!gold && (
         <Field title={index ? "Strike (picked at the entry)" : "Strike (picked at 09:16, fixed all day)"} help={value.strikeMode === "offset" ? (index ? "From the NIFTY candle close that gave the signal." : "From the NIFTY 09:15 close.") : "The strike whose premium matches."}>
           <SegmentedControl
             value={value.strikeMode}
@@ -95,11 +97,12 @@ export const GannOptionsForm = ({ value, onChange, disabled }) => {
             </Group>
           )}
         </Field>
+        )}
 
-        <Toggle title="Trade profit (target)" help={value.tradeTarget.enabled ? `Exits when the option is ${value.tradeTarget.value} points above the entry price.` : "Off: no target."} value={value.tradeTarget} onChange={(v) => set({ tradeTarget: v })} disabled={disabled} unit="pts" step={5} />
-        <Toggle title="Trade SL" help={value.tradeSl.enabled ? `Exits when the option is ${value.tradeSl.value} points below the entry price.` : "Off: no stop loss."} value={value.tradeSl} onChange={(v) => set({ tradeSl: v })} disabled={disabled} unit="pts" step={5} />
+        <Toggle title="Trade profit (target)" help={value.tradeTarget.enabled ? `Exits when the ${gold ? "price" : "option"} is ${value.tradeTarget.value} points above the entry price.` : "Off: no target."} value={value.tradeTarget} onChange={(v) => set({ tradeTarget: v })} disabled={disabled} unit="pts" step={5} />
+        <Toggle title="Trade SL" help={value.tradeSl.enabled ? `Exits when the ${gold ? "price" : "option"} is ${value.tradeSl.value} points below the entry price.` : "Off: no stop loss."} value={value.tradeSl} onChange={(v) => set({ tradeSl: v })} disabled={disabled} unit="pts" step={5} />
 
-        <Field title="Day limits are in" help={points ? "Price points added over CE and PE." : "Rupees over CE and PE (1 lot each)."}>
+        <Field title="Day limits are in" help={points ? (gold ? "Price points added over BUY and SELL trades." : "Price points added over CE and PE.") : gold ? "Dollars over BUY and SELL trades (your lots)." : "Rupees over CE and PE (1 lot each)."}>
           <SegmentedControl
             value={value.limitUnit}
             onChange={(v) => {
@@ -111,17 +114,17 @@ export const GannOptionsForm = ({ value, onChange, disabled }) => {
             }}
             data={[
               { label: "Points", value: "points" },
-              { label: "Rupees", value: "rupees" },
+              { label: gold ? "Dollars" : "Rupees", value: "rupees" },
             ]}
             disabled={disabled}
             fullWidth
           />
         </Field>
         {DAY_LIMIT_FIELDS.map(([key, label, hint]) => (
-          <Toggle key={key} title={label.replace("MTM target", "profit")} help={value[key].enabled ? hint : "Off."} value={value[key]} onChange={(v) => set({ [key]: v })} disabled={disabled} unit={points ? "pts" : "₹"} step={points ? 5 : 500} />
+          <Toggle key={key} title={label.replace("MTM target", "profit")} help={value[key].enabled ? hint : "Off."} value={value[key]} onChange={(v) => set({ [key]: v })} disabled={disabled} unit={points ? "pts" : gold ? "$" : "₹"} step={points ? 5 : 500} />
         ))}
 
-        <Toggle title="Max trades per day" help={value.maxTrades.enabled ? "New entries in a day, CE and PE together." : "Off: no limit."} value={value.maxTrades} onChange={(v) => set({ maxTrades: v })} disabled={disabled} unit="max" whole max={100} />
+        <Toggle title="Max trades per day" help={value.maxTrades.enabled ? `New entries in a day, ${gold ? "BUY and SELL" : "CE and PE"} together.` : "Off: no limit."} value={value.maxTrades} onChange={(v) => set({ maxTrades: v })} disabled={disabled} unit="max" whole max={100} />
       </SimpleGrid>
     </Paper>
   );
