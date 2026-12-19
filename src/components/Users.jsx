@@ -317,6 +317,51 @@ const toggleMarketData = async (user, enabled) => {
   }
 };
 
+const [forexLoadingId, setForexLoadingId] = useState(null);
+
+const toggleForex = async (user, enabled) => {
+  if (forexLoadingId) return;
+
+  try {
+    setForexLoadingId(user.id);
+
+    await apiRequest(
+      "PATCH",
+      "/api/users/forex",
+      {
+        user_id: user.id,
+        action: enabled ? "activate" : "deactivate",
+      }
+    );
+
+    setusers((prev) =>
+      prev.map((u) =>
+        u.id === user.id
+          ? { ...u, isforexallowed: enabled }
+          : u
+      )
+    );
+
+    notifications.show({
+      title: enabled ? "Forex Enabled" : "Forex Disabled",
+      message: `Forex ${enabled ? "enabled" : "disabled"} for ${user.fullname}`,
+      color: "green",
+    });
+
+  } catch (err) {
+    console.log(err);
+
+    notifications.show({
+      title: "Update Failed",
+      message: err.message || "Failed to update forex access",
+      color: "red",
+    });
+
+  } finally {
+    setForexLoadingId(null);
+  }
+};
+
 const filteredUsers = useMemo(() => {
   const query = search.trim().toLowerCase();
 
@@ -656,6 +701,7 @@ const filteredUsers = useMemo(() => {
                       <Table.Th>Remarks</Table.Th>
                      <Table.Th style={{ whiteSpace: "nowrap" }}>Custom Exit</Table.Th>
                     <Table.Th style={{ whiteSpace: "nowrap" }}>Market Charts</Table.Th>
+                    <Table.Th style={{ whiteSpace: "nowrap" }}>Forex</Table.Th>
                    </Table.Tr>
                  </Table.Thead>
                  <Table.Tbody>
@@ -738,6 +784,15 @@ const filteredUsers = useMemo(() => {
       disabled={marketDataLoadingId === user.id}
       onChange={(e) => toggleMarketData(user, e.currentTarget.checked)}
       label={user.ismarketdataallowed ? "Enabled" : "Disabled"}
+    />
+  </Table.Td>
+  <Table.Td>
+    <Switch
+      color="dark"
+      checked={!!user.isforexallowed}
+      disabled={forexLoadingId === user.id}
+      onChange={(e) => toggleForex(user, e.currentTarget.checked)}
+      label={user.isforexallowed ? "Enabled" : "Disabled"}
     />
   </Table.Td>
       </Table.Tr>
