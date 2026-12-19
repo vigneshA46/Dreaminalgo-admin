@@ -6,7 +6,9 @@ import { IconChevronLeft, IconChevronRight, IconRefresh, IconZoomIn, IconZoomOut
  * Candlestick chart drawn with plain SVG from the candle data the backtest already has: candles, indicator lines,
  * horizontal levels and buy / sell markers. No chart service, no API, nothing stored.
  * spec = { tf, candles: [{ time, end, open, high, low, close }], lines: [{ name, color, values, colors?, dash?, step?, width? }],
- *          levels: [{ name, value, color, dash?, from?, to? }], markers: [{ time, kind, text, price?, at? }] }
+ *          levels: [{ name, value, color, dash?, from?, to? }], markers: [{ time, kind, text, price?, at? }],
+ *          panes?: [{ id, title, lines: [{ name, color, values, width?, dash? }], bars?: [{ name, values, colors: [up, down] }],
+ *                    levels?: [{ name, value, color, dash? }], min?, max? }] }   panes sit under the candles on the same time axis
  */
 
 const W = 1000;
@@ -21,12 +23,98 @@ const toMin = (hhmm) => {
 };
 const fmt = (v) => (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toFixed(2));
 
+const PANE_H = 110;
+
+/** an indicator panel (MACD, RSI ...) under the candles: same candle columns, its own value scale */
+const Pane = ({ pane, start, end, step, hover, onMove, onLeave, svgRef }) => {
+  const vis = end - start;
+  let lo = pane.min ?? Infinity;
+  let hi = pane.max ?? -Infinity;
+  const all = [...(pane.lines || []), ...(pane.bars || [])];
+  for (const s of all) for (let i = start; i < end; i++) {
+    const v = s.values[i];
+    if (v !== null && v !== undefined) {
+      if (pane.min === undefined) lo = Math.min(lo, v);
+      if (pane.max === undefined) hi = Math.max(hi, v);
+    }
+  }
+  for (const l of pane.levels || []) {
+    if (pane.min === undefined) lo = Math.min(lo, l.value);
+    if (pane.max === undefined) hi = Math.max(hi, l.value);
+  }
+  if (!(hi > lo)) { lo = (Number.isFinite(lo) ? lo : 0) - 1; hi = (Number.isFinite(hi) ? hi : 0) + 1; }
+  if (pane.min === undefined || pane.max === undefined) {
+    const pad = (hi - lo) * 0.08;
+    if (pane.min === undefined) lo -= pad;
+    if (pane.max === undefined) hi += pad;
+  }
+  const top = 6;
+  const bot = PANE_H - 6;
+  const x = (i) => PAD.l + (i - start + 0.5) * step;
+  const y = (v) => top + ((hi - v) / (hi - lo)) * (bot - top);
+  const barW = Math.max(1, Math.min(10, step * 0.6));
+  const path = (l) => {
+    let d = "";
+    let pen = false;
+    for (let i = start; i < end; i++) {
+      const v = l.values[i];
+      if (v === null || v === undefined) { pen = false; continue; }
+      d += `${pen ? "L" : "M"}${x(i)},${y(v)} `;
+      pen = true;
+    }
+    return d;
+  };
+  const ticks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1];
+  return (
+    <Box mt={4}>
+      <Group gap="md" wrap="wrap">
+        <Text size="xs" fw={600}>{pane.title}</Text>
+        {all.map((s) => (
+          <Group key={s.name} gap={5}>
+            <Box w={14} h={3} bg={s.color || s.colors?.[0]} />
+            <Text size="xs" c="dimmed">{s.name}{hover !== null && s.values[hover] !== null && s.values[hover] !== undefined ? ` ${fmt(s.values[hover])}` : ""}</Text>
+          </Group>
+        ))}
+      </Group>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${PANE_H}`} width="100%" style={{ display: "block", cursor: "crosshair" }} onMouseMove={onMove} onMouseLeave={onLeave}>
+        <rect x={PAD.l} y={top} width={W - PAD.l - PAD.r} height={bot - top} fill="none" stroke="#dee2e6" strokeWidth="0.6" />
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="#f1f3f5" strokeWidth="0.6" />
+            <text x={W - PAD.r + 4} y={y(v) + 3} fontSize="10" fill="#868e96">{fmt(v)}</text>
+          </g>
+        ))}
+        {(pane.levels || []).map((l, k) => (
+          <g key={k}>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(l.value)} y2={y(l.value)} stroke={l.color} strokeWidth="1" strokeDasharray={l.dash} />
+            <text x={PAD.l + 3} y={y(l.value) - 3} fontSize="9" fill={l.color}>{l.name}</text>
+          </g>
+        ))}
+        {(pane.bars || []).map((b) =>
+          Array.from({ length: vis }, (_, k) => start + k).map((i) => {
+            const v = b.values[i];
+            if (v === null || v === undefined) return null;
+            const base = y(Math.min(Math.max(0, lo), hi));
+            const yy = y(v);
+            return <rect key={`${b.name}${i}`} x={x(i) - barW / 2} y={Math.min(yy, base)} width={barW} height={Math.max(0.5, Math.abs(yy - base))} fill={v >= 0 ? b.colors[0] : b.colors[1]} opacity="0.55" />;
+          })
+        )}
+        {(pane.lines || []).map((l) => (
+          <path key={l.name} d={path(l)} fill="none" stroke={l.color} strokeWidth={l.width || 1.4} strokeDasharray={l.dash} strokeLinejoin="round" />
+        ))}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={top} y2={bot} stroke="#868e96" strokeWidth="0.8" strokeDasharray="3 3" />}
+      </svg>
+    </Box>
+  );
+};
+
 export const CandleChart = ({ spec }) => {
   const candles = useMemo(() => spec.candles || [], [spec.candles]);
   const n = candles.length;
   const [view, setView] = useState({ start: 0, count: n });
   const [hover, setHover] = useState(null);
   const svgRef = useRef(null);
+  const paneRef = useRef(null);
 
   const start = Math.max(0, Math.min(view.start, Math.max(n - 1, 0)));
   const count = Math.max(8, Math.min(view.count, n));
@@ -134,7 +222,7 @@ export const CandleChart = ({ spec }) => {
   };
 
   const onMove = (e) => {
-    const r = svgRef.current.getBoundingClientRect();
+    const r = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
     const i = Math.max(start, Math.min(end - 1, Math.floor((px - PAD.l) / step) + start));
     setHover(i);
@@ -264,6 +352,10 @@ export const CandleChart = ({ spec }) => {
           </Box>
         )}
       </Box>
+
+      {(spec.panes || []).map((p) => (
+        <Pane key={p.id || p.title} pane={p} start={start} end={end} step={step} hover={hover} onMove={onMove} onLeave={() => setHover(null)} svgRef={paneRef} />
+      ))}
     </Box>
   );
 };
