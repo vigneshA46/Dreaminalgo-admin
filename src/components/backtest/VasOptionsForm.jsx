@@ -1,0 +1,159 @@
+import React from "react";
+import { Group, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text } from "@mantine/core";
+import { SDFIB_LTP_MODES, SDFIB_STRIKE_GROUPS, SDFIB_TIMEFRAMES } from "./sdFibOptions";
+import { DAY_LIMIT_FIELDS } from "./dayLimitOptions";
+
+const Field = ({ title, help, children }) => (
+  <Stack gap={4}>
+    <Text size="sm" fw={500}>
+      {title}
+    </Text>
+    {children}
+    {help && (
+      <Text size="xs" c="dimmed">
+        {help}
+      </Text>
+    )}
+  </Stack>
+);
+
+/** A switch with a number under it (trade target, trade SL, max trades, day limits). */
+const Toggle = ({ title, help, value, onChange, disabled, unit, step = 1, whole = false, max }) => (
+  <Stack gap={4}>
+    <Group justify="space-between" wrap="nowrap">
+      <Text size="sm" fw={500}>
+        {title}
+      </Text>
+      <Switch size="sm" checked={value.enabled} onChange={(e) => onChange({ ...value, enabled: e.currentTarget.checked })} disabled={disabled} aria-label={title} />
+    </Group>
+    <NumberInput
+      value={value.value}
+      onChange={(v) => onChange({ ...value, value: v })}
+      min={whole ? 1 : 0.5}
+      max={max}
+      step={step}
+      allowDecimal={!whole}
+      decimalScale={2}
+      thousandSeparator=","
+      leftSection={unit}
+      disabled={disabled || !value.enabled}
+      aria-label={title}
+      error={value.enabled && !(Number(value.value) > 0) ? "Enter an amount" : null}
+    />
+    <Text size="xs" c="dimmed">
+      {help}
+    </Text>
+  </Stack>
+);
+
+/** Settings for nifty_vas_levels_strategy. */
+export const VasOptionsForm = ({ value, onChange, disabled, market }) => {
+  const gold = market === "xauusd";
+  const set = (patch) => onChange({ ...value, ...patch });
+  const index = value.mode === "index";
+  const points = value.limitUnit === "points";
+  const tfData = SDFIB_TIMEFRAMES.map((t) => ({ label: `${t}m`, value: String(t) }));
+  const chart = gold ? "gold" : "NIFTY";
+
+  return (
+    <Paper withBorder radius="md" p="sm" bg="var(--mantine-color-gray-0)">
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+        <Field title="Entry timeframe" help="Candles whose close above / below the ENTRY line gives the entry. The ENTRY line is the close of the first 5-minute candle.">
+          <SegmentedControl value={String(value.entryTimeframe)} onChange={(v) => set({ entryTimeframe: Number(v) })} data={tfData} disabled={disabled} fullWidth />
+        </Field>
+
+        <Field title="Exit timeframe" help={value.slType === "close" ? "Candles whose close beyond the SL line exits the trade." : "Not used while the SL is tick based."}>
+          <SegmentedControl value={String(value.exitTimeframe)} onChange={(v) => set({ exitTimeframe: Number(v) })} data={tfData} disabled={disabled || value.slType !== "close"} fullWidth />
+        </Field>
+
+        <Field
+          title="Based on"
+          help={
+            gold
+              ? index
+                ? "Lines from the gold chart. A close above ENTRY buys, below ENTRY sells. Target / SL are gold points. One position at a time."
+                : "Each side has its own lines: BUY = gold, SELL = mirrored gold. A close above a side's ENTRY enters it."
+              : index
+                ? "Lines from the NIFTY chart. A close above ENTRY buys a CE, below ENTRY buys a PE. Target / SL are NIFTY points. One position at a time."
+                : "At 09:16 the CE and PE strikes are picked. Each option has its own lines; a close above its ENTRY buys it. Target / SL are option points."
+          }
+        >
+          <SegmentedControl
+            value={value.mode}
+            onChange={(v) => set({ mode: v })}
+            data={[
+              { label: gold ? "Side based" : "Option based", value: "option" },
+              { label: gold ? "Gold based" : "Index based", value: "index" },
+            ]}
+            disabled={disabled}
+            fullWidth
+          />
+        </Field>
+
+        {!gold && (
+          <Field title={index ? "Strike (picked at the entry)" : "Strike (picked at 09:16, fixed all day)"} help={value.strikeMode === "offset" ? (index ? "From the NIFTY candle close that gave the signal." : "From the NIFTY 09:15 close.") : "The strike whose premium matches."}>
+            <SegmentedControl
+              value={value.strikeMode}
+              onChange={(v) => set({ strikeMode: v })}
+              data={[
+                { label: "ATM / ITM / OTM", value: "offset" },
+                { label: "By LTP", value: "ltp" },
+              ]}
+              disabled={disabled}
+              fullWidth
+            />
+            {value.strikeMode === "offset" ? (
+              <Select value={value.strike} onChange={(v) => v && set({ strike: v })} data={SDFIB_STRIKE_GROUPS.map((g) => ({ group: g.group, items: g.items }))} allowDeselect={false} disabled={disabled} aria-label="Strike" />
+            ) : (
+              <Group gap="xs" wrap="nowrap" align="flex-start">
+                <Select value={value.ltpMode} onChange={(v) => v && set({ ltpMode: v })} data={SDFIB_LTP_MODES} allowDeselect={false} disabled={disabled} aria-label="LTP rule" w={140} />
+                <NumberInput value={value.ltpValue} onChange={(v) => set({ ltpValue: v })} min={1} step={10} decimalScale={2} leftSection="₹" disabled={disabled} aria-label="LTP" error={!(Number(value.ltpValue) > 0) ? "Enter a price" : null} />
+              </Group>
+            )}
+          </Field>
+        )}
+
+        <Toggle title="Trade profit (target)" help={value.tradeTarget.enabled ? `Exits when the ${index ? chart : gold ? "price" : "option"} is ${value.tradeTarget.value} points beyond the ENTRY line (tick).` : "Off: no target."} value={value.tradeTarget} onChange={(v) => set({ tradeTarget: v })} disabled={disabled} unit="pts" step={5} />
+        <Toggle title="Trade SL" help={value.tradeSl.enabled ? `${value.tradeSl.value} points on the other side of the ENTRY line.` : "Off: no stop loss."} value={value.tradeSl} onChange={(v) => set({ tradeSl: v })} disabled={disabled} unit="pts" step={5} />
+
+        <Field title="SL type" help={value.slType === "close" ? "A candle (exit timeframe) closing beyond the SL line exits at the next minute's open." : "The first tick at the SL line exits."}>
+          <SegmentedControl
+            value={value.slType}
+            onChange={(v) => set({ slType: v })}
+            data={[
+              { label: "Close based", value: "close" },
+              { label: "Tick based", value: "tick" },
+            ]}
+            disabled={disabled}
+            fullWidth
+          />
+        </Field>
+
+        <Toggle title="Trades per side" help={value.tradesPerSide.enabled ? `At most ${value.tradesPerSide.value} entries on ${gold ? "BUY and on SELL" : "CE and on PE"} each, per day.` : "Off: no limit per side."} value={value.tradesPerSide} onChange={(v) => set({ tradesPerSide: v })} disabled={disabled} unit="max" whole max={100} />
+        <Toggle title="Max trades per day" help={value.maxTrades.enabled ? `New entries in a day, ${gold ? "BUY and SELL" : "CE and PE"} together.` : "Off: no limit."} value={value.maxTrades} onChange={(v) => set({ maxTrades: v })} disabled={disabled} unit="max" whole max={100} />
+
+        <Field title="Day limits are in" help={points ? (gold ? "Price points added over BUY and SELL trades." : "Price points added over CE and PE.") : gold ? "Dollars over BUY and SELL trades (your lots)." : "Rupees over CE and PE (1 lot each)."}>
+          <SegmentedControl
+            value={value.limitUnit}
+            onChange={(v) => {
+              // an untouched default follows the unit; a value you typed is kept
+              const to = { points: { dayTarget: 20, daySl: 20 }, rupees: { dayTarget: 3000, daySl: 2000 } };
+              const next = { ...value, limitUnit: v };
+              for (const k of ["dayTarget", "daySl"]) if (Number(value[k].value) === to[value.limitUnit][k]) next[k] = { ...value[k], value: to[v][k] };
+              onChange(next);
+            }}
+            data={[
+              { label: "Points", value: "points" },
+              { label: gold ? "Dollars" : "Rupees", value: "rupees" },
+            ]}
+            disabled={disabled}
+            fullWidth
+          />
+        </Field>
+        {DAY_LIMIT_FIELDS.map(([key, label, hint]) => (
+          <Toggle key={key} title={label.replace("MTM target", "profit")} help={value[key].enabled ? hint : "Off."} value={value[key]} onChange={(v) => set({ [key]: v })} disabled={disabled} unit={points ? "pts" : gold ? "$" : "₹"} step={points ? 5 : 500} />
+        ))}
+      </SimpleGrid>
+    </Paper>
+  );
+};

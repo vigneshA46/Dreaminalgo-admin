@@ -14,6 +14,13 @@ const strategies = [
     path: "/backtest/gann-levels-strategy",
   },
   {
+    title: "VAS_levels_strategy",
+    description:
+      "ENTRY line = close of the first 5-minute candle (rounded), target / SL 25 points either side. Option based: a candle of the option closing above its own ENTRY buys it. Index based: a NIFTY close above ENTRY buys a CE, below ENTRY a PE. Entry / exit timeframes, close or tick SL, trades per side, max trades, day limits.",
+    tags: ["NIFTY", "Options", "VAS levels"],
+    path: "/backtest/vas-levels-strategy",
+  },
+  {
     title: "multi_indicator_holding_strategy",
     description:
       "Signals from the NIFTY chart, trades in options: an EMA 5 / 10 crossover with MACD, Supertrend and RSI agreeing buys a CE or a PE; any one turning opposite exits. Held over days or intraday, lots alternating 2 / 4.",
