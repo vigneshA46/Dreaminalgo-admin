@@ -17,6 +17,10 @@ export const VAS_DEFAULT_OPTIONS = {
   dayTarget: { enabled: false, value: 20 },
   daySl: { enabled: false, value: 20 },
   maxTrades: { enabled: false, value: 4 },
+  trailing: { enabled: false, start: 25, points: 25 },
+  pointEntry: { enabled: false, value: 8 }, // points beyond the ENTRY line
+  pointExit: { enabled: false, value: 8 }, // points back across the ENTRY line
+  retest: false,
 };
 
 const whole = (v, min, max) => Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max;
@@ -27,4 +31,7 @@ export const vasOptionsValid = (o) =>
   DAY_LIMIT_FIELDS.every(([k]) => !o[k].enabled || Number(o[k].value) > 0) &&
   (!o.tradesPerSide.enabled || whole(o.tradesPerSide.value, 1, 100)) &&
   (!o.maxTrades.enabled || whole(o.maxTrades.value, 1, 100)) &&
+  (!o.pointEntry.enabled || Number(o.pointEntry.value) > 0) &&
+  (!o.pointExit.enabled || Number(o.pointExit.value) > 0) &&
+  (!o.trailing.enabled || (Number(o.trailing.start) > 0 && Number(o.trailing.points) > 0)) &&
   (o.strikeMode !== "ltp" || Number(o.ltpValue) > 0);

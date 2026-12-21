@@ -54,6 +54,8 @@ export const VasOptionsForm = ({ value, onChange, disabled, market }) => {
   const points = value.limitUnit === "points";
   const tfData = SDFIB_TIMEFRAMES.map((t) => ({ label: `${t}m`, value: String(t) }));
   const chart = gold ? "gold" : "NIFTY";
+  const trailLock = Number(value.trailing.start) - Number(value.trailing.points);
+  const trailBlocked = value.tradeTarget.enabled && Number(value.tradeTarget.value) <= Number(value.trailing.start);
 
   return (
     <Paper withBorder radius="md" p="sm" bg="var(--mantine-color-gray-0)">
@@ -127,6 +129,37 @@ export const VasOptionsForm = ({ value, onChange, disabled, market }) => {
             disabled={disabled}
             fullWidth
           />
+        </Field>
+
+        <Stack gap={4}>
+          <Group justify="space-between" wrap="nowrap">
+            <Text size="sm" fw={500}>
+              Trailing SL
+            </Text>
+            <Switch size="sm" checked={value.trailing.enabled} onChange={(e) => set({ trailing: { ...value.trailing, enabled: e.currentTarget.checked } })} disabled={disabled} aria-label="Trailing SL" />
+          </Group>
+          <Group gap="xs" grow wrap="nowrap" align="flex-start">
+            {[
+              ["start", "Trailing start"],
+              ["points", "Trailing points"],
+            ].map(([key, label]) => (
+              <NumberInput key={key} label={label} value={value.trailing[key]} onChange={(v) => set({ trailing: { ...value.trailing, [key]: v } })} min={0.5} step={5} decimalScale={2} disabled={disabled || !value.trailing.enabled} error={value.trailing.enabled && !(Number(value.trailing[key]) > 0) ? "Enter points" : null} />
+            ))}
+          </Group>
+          <Text size="xs" c={trailBlocked ? "orange" : "dimmed"}>
+            {!value.trailing.enabled
+              ? "Off."
+              : trailBlocked
+                ? "The target is reached before the trailing starts. Switch the target off or raise it."
+                : `At +${value.trailing.start} from the entry the SL moves to ${trailLock >= 0 ? "+" : ""}${trailLock}, then up ${value.trailing.points} for every further ${value.trailing.points}. Checked ${value.slType} based.`}
+          </Text>
+        </Stack>
+
+        <Toggle title="Point based entry" help={value.pointEntry.enabled ? `Buys on the tick ${value.pointEntry.value} points beyond the ENTRY line, without waiting for a candle close.` : "Off: entry on candle close."} value={value.pointEntry} onChange={(v) => set({ pointEntry: v })} disabled={disabled} unit="pts" />
+        <Toggle title="Point based exit" help={value.pointExit.enabled ? `Exits on the tick ${value.pointExit.value} points back across the ENTRY line (the SL also stays active).` : "Off."} value={value.pointExit} onChange={(v) => set({ pointExit: v })} disabled={disabled} unit="pts" />
+
+        <Field title="Retest entry" help={value.pointEntry.enabled ? "Not available with point based entry." : value.retest ? "After a candle closes beyond the ENTRY line, buys when price comes back to the line." : "Off: buys right after the candle close."}>
+          <Switch checked={value.retest && !value.pointEntry.enabled} onChange={(e) => set({ retest: e.currentTarget.checked })} disabled={disabled || value.pointEntry.enabled} label="Retest needed" />
         </Field>
 
         <Toggle title="Trades per side" help={value.tradesPerSide.enabled ? `At most ${value.tradesPerSide.value} entries on ${gold ? "BUY and on SELL" : "CE and on PE"} each, per day.` : "Off: no limit per side."} value={value.tradesPerSide} onChange={(v) => set({ tradesPerSide: v })} disabled={disabled} unit="max" whole max={100} />
