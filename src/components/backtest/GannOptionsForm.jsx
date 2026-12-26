@@ -52,6 +52,7 @@ export const GannOptionsForm = ({ value, onChange, disabled, market }) => {
   const set = (patch) => onChange({ ...value, ...patch });
   const index = value.mode === "index";
   const points = value.limitUnit === "points";
+  const chart = gold ? "gold" : "NIFTY";
 
   return (
     <Paper withBorder radius="md" p="sm" bg="var(--mantine-color-gray-0)">
@@ -123,6 +124,60 @@ export const GannOptionsForm = ({ value, onChange, disabled, market }) => {
         {DAY_LIMIT_FIELDS.map(([key, label, hint]) => (
           <Toggle key={key} title={label.replace("MTM target", "profit")} help={value[key].enabled ? hint : "Off."} value={value[key]} onChange={(v) => set({ [key]: v })} disabled={disabled} unit={points ? "pts" : gold ? "$" : "₹"} step={points ? 5 : 500} />
         ))}
+
+        <Stack gap={4}>
+          <Group justify="space-between" wrap="nowrap">
+            <Text size="sm" fw={500}>
+              Supertrend confirmation
+            </Text>
+            <Switch size="sm" checked={value.supertrend.enabled} onChange={(e) => set({ supertrend: { ...value.supertrend, enabled: e.currentTarget.checked } })} disabled={disabled} aria-label="Supertrend confirmation" />
+          </Group>
+          <Group gap="xs" grow wrap="nowrap" align="flex-start">
+            <NumberInput label="Period" value={value.supertrend.period} onChange={(v) => set({ supertrend: { ...value.supertrend, period: v } })} min={1} max={100} step={1} allowDecimal={false} disabled={disabled || !value.supertrend.enabled} />
+            <NumberInput label="Scale (factor)" value={value.supertrend.factor} onChange={(v) => set({ supertrend: { ...value.supertrend, factor: v } })} min={0.1} max={20} step={0.5} decimalScale={2} disabled={disabled || !value.supertrend.enabled} />
+          </Group>
+          <Text size="xs" c="dimmed">
+            {value.supertrend.enabled ? `Entry only when the Supertrend (${value.supertrend.period}, ${value.supertrend.factor}) of the ${index ? chart : "option"} chart is ${index ? "up for a CE, down for a PE" : "up"}.` : "Off."}
+          </Text>
+        </Stack>
+
+        <Stack gap={4}>
+          <Group justify="space-between" wrap="nowrap">
+            <Text size="sm" fw={500}>
+              EMA confirmation
+            </Text>
+            <Switch size="sm" checked={value.ema.enabled} onChange={(e) => set({ ema: { ...value.ema, enabled: e.currentTarget.checked } })} disabled={disabled} aria-label="EMA confirmation" />
+          </Group>
+          <SegmentedControl
+            value={value.ema.mode}
+            onChange={(v) => set({ ema: { ...value.ema, mode: v } })}
+            data={[
+              { label: "Single EMA", value: "single" },
+              { label: "Multiple EMA", value: "multiple" },
+            ]}
+            disabled={disabled || !value.ema.enabled}
+            fullWidth
+          />
+          {value.ema.mode === "single" ? (
+            <NumberInput label="EMA period" value={value.ema.period} onChange={(v) => set({ ema: { ...value.ema, period: v } })} min={1} max={400} step={1} allowDecimal={false} disabled={disabled || !value.ema.enabled} />
+          ) : (
+            <Group gap="xs" grow wrap="nowrap" align="flex-start">
+              <NumberInput label="Fast EMA" value={value.ema.fast} onChange={(v) => set({ ema: { ...value.ema, fast: v } })} min={1} max={400} step={1} allowDecimal={false} disabled={disabled || !value.ema.enabled} />
+              <NumberInput label="Slow EMA" value={value.ema.slow} onChange={(v) => set({ ema: { ...value.ema, slow: v } })} min={2} max={400} step={1} allowDecimal={false} disabled={disabled || !value.ema.enabled} error={value.ema.enabled && Number(value.ema.fast) >= Number(value.ema.slow) ? "Fast must be smaller" : null} />
+            </Group>
+          )}
+          <Text size="xs" c="dimmed">
+            {!value.ema.enabled
+              ? "Off."
+              : value.ema.mode === "single"
+                ? `Entry only when the candle closes ${index ? "above the EMA for a CE, below it for a PE" : "above the EMA"}.`
+                : `Entry only when the fast EMA is ${index ? "above the slow EMA for a CE, below it for a PE" : "above the slow EMA"}.`}
+          </Text>
+        </Stack>
+
+        <Field title="Second entry above the day open" help={value.secondEntryAboveOpen ? `A leg's later entries also need the candle to close ${index ? "above the day open for a CE, below it for a PE" : "above the option's day open"}.` : "Off."}>
+          <Switch checked={value.secondEntryAboveOpen} onChange={(e) => set({ secondEntryAboveOpen: e.currentTarget.checked })} disabled={disabled} label="Needed for the 2nd and later entries" />
+        </Field>
 
         <Toggle title="Max trades per day" help={value.maxTrades.enabled ? `New entries in a day, ${gold ? "BUY and SELL" : "CE and PE"} together.` : "Off: no limit."} value={value.maxTrades} onChange={(v) => set({ maxTrades: v })} disabled={disabled} unit="max" whole max={100} />
       </SimpleGrid>

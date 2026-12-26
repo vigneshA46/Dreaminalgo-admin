@@ -14,9 +14,9 @@ const lines = (day) => {
 
 export const GANN_VIEW = {
   subtitle:
-    "Gann lines from the day's first price: GANN BULLISH = open + 0.01%, GANN BEARISH = open - 0.154%. Option based: at 09:16 the CE and PE strikes are picked and a candle of the option closing above its own bullish line buys it. Index based: a NIFTY candle closing above the bullish line buys a CE, below the bearish line buys a PE. Trade target / SL are option points from the entry; plus day profit / SL and max trades per day. Square off 15:14.",
+    "Gann lines from the day's first price: GANN BULLISH = open + 0.01%, GANN BEARISH = open - 0.154%. Option based: at 09:16 the CE and PE strikes are picked and a candle of the option closing above its own bullish line buys it. Index based: a NIFTY candle closing above the bullish line buys a CE, below the bearish line buys a PE. Trade target / SL are option points from the entry; plus day profit / SL and max trades per day. Optional entry confirmations (Supertrend, EMA) and a day-open rule for later entries. Option based runs also show the NIFTY chart with its own Gann lines for reference. Square off 15:14.",
   goldSubtitle:
-    "Gann lines from the day's first price in your trading window: GANN BULLISH = open + 0.01%, GANN BEARISH = open - 0.154%. Gold based: a gold candle closing above the bullish line buys, below the bearish line sells (one position at a time). Side based: each side (BUY gold, SELL = mirrored gold) on its own chart, a close above its own bullish line enters. Trade target / SL are price points from the entry; plus day profit / SL and max trades per day. Everything is closed at the window end. Results in USD.",
+    "Gann lines from the day's first price in your trading window: GANN BULLISH = open + 0.01%, GANN BEARISH = open - 0.154%. Gold based: a gold candle closing above the bullish line buys, below the bearish line sells (one position at a time). Side based: each side (BUY gold, SELL = mirrored gold) on its own chart, a close above its own bullish line enters. Trade target / SL are price points from the entry; plus day profit / SL and max trades per day. Optional entry confirmations (Supertrend, EMA) and a day-open rule for later entries. Everything is closed at the window end. Results in USD.",
   goldHideColumns: ["Strike"],
   dateRange: true,
   defaultOptions: GANN_DEFAULT_OPTIONS,

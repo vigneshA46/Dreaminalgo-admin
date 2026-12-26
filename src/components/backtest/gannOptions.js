@@ -14,6 +14,9 @@ export const GANN_DEFAULT_OPTIONS = {
   dayTarget: { enabled: false, value: 20 },
   daySl: { enabled: false, value: 20 },
   maxTrades: { enabled: false, value: 4 },
+  supertrend: { enabled: false, period: 10, factor: 3 },
+  ema: { enabled: false, mode: "single", period: 20, fast: 9, slow: 21 }, // single: close vs the EMA; multiple: fast EMA vs slow EMA
+  secondEntryAboveOpen: false,
 };
 
 const whole = (v, min, max) => Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max;
@@ -23,4 +26,7 @@ export const gannOptionsValid = (o) =>
   (!o.tradeSl.enabled || Number(o.tradeSl.value) > 0) &&
   DAY_LIMIT_FIELDS.every(([k]) => !o[k].enabled || Number(o[k].value) > 0) &&
   (!o.maxTrades.enabled || whole(o.maxTrades.value, 1, 100)) &&
+  (!o.supertrend.enabled || (whole(o.supertrend.period, 1, 100) && Number(o.supertrend.factor) > 0 && Number(o.supertrend.factor) <= 20)) &&
+  (!o.ema.enabled ||
+    (o.ema.mode === "single" ? whole(o.ema.period, 1, 400) : whole(o.ema.fast, 1, 400) && whole(o.ema.slow, 2, 400) && Number(o.ema.fast) < Number(o.ema.slow))) &&
   (o.strikeMode !== "ltp" || Number(o.ltpValue) > 0);
