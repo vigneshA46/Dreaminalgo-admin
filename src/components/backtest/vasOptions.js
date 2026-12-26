@@ -21,6 +21,9 @@ export const VAS_DEFAULT_OPTIONS = {
   pointEntry: { enabled: false, value: 8 }, // points beyond the ENTRY line
   pointExit: { enabled: false, value: 8 }, // points back across the ENTRY line
   retest: false,
+  supertrend: { enabled: false, period: 10, factor: 3 },
+  ema: { enabled: false, mode: "single", period: 20, fast: 9, slow: 21 }, // single: close vs the EMA; multiple: fast EMA vs slow EMA
+  secondEntryAboveOpen: false,
 };
 
 const whole = (v, min, max) => Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max;
@@ -33,5 +36,8 @@ export const vasOptionsValid = (o) =>
   (!o.maxTrades.enabled || whole(o.maxTrades.value, 1, 100)) &&
   (!o.pointEntry.enabled || Number(o.pointEntry.value) > 0) &&
   (!o.pointExit.enabled || Number(o.pointExit.value) > 0) &&
+  (!o.supertrend.enabled || (whole(o.supertrend.period, 1, 100) && Number(o.supertrend.factor) > 0 && Number(o.supertrend.factor) <= 20)) &&
+  (!o.ema.enabled ||
+    (o.ema.mode === "single" ? whole(o.ema.period, 1, 400) : whole(o.ema.fast, 1, 400) && whole(o.ema.slow, 2, 400) && Number(o.ema.fast) < Number(o.ema.slow))) &&
   (!o.trailing.enabled || (Number(o.trailing.start) > 0 && Number(o.trailing.points) > 0)) &&
   (o.strikeMode !== "ltp" || Number(o.ltpValue) > 0);
