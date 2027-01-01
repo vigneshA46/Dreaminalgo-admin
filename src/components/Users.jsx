@@ -5,6 +5,7 @@ import { apiRequest } from './utils/api';
 import { Modal, Button, TextInput, Switch, NumberInput, Group, PasswordInput } from '@mantine/core';
 import { IconEdit } from '@tabler/icons-react';
 import DeploymentsDashboard from './DeploymentsDashboard';
+import MonthlyPlanModal from './MonthlyPlanModal';
 import { notifications } from "@mantine/notifications";
 
 const Users = () => {
@@ -112,6 +113,23 @@ const changePassword = async () => {
 
 const [opened, setOpened] = useState(false);
 const [selectedUser, setSelectedUser] = useState(null);
+const [planUser, setPlanUser] = useState(null);
+
+/* the plan columns of the list after a monthly plan is saved / removed */
+const handlePlanSaved = (userId, plan) => {
+  setusers((prev) =>
+    prev.map((u) =>
+      u.id === userId
+        ? {
+            ...u,
+            plan_start_date: plan ? plan.start_date : null,
+            plan_end_date: plan ? plan.end_date : null,
+            plan_multiplier_caps: plan ? plan.multiplier_caps : null,
+          }
+        : u
+    )
+  );
+};
 
 const [form, setForm] = useState({
   fullname: "",
@@ -695,6 +713,7 @@ const filteredUsers = useMemo(() => {
                      <Table.Th style={{ color: '#868e96', fontWeight: 600, fontSize: '14px', padding: '16px',whiteSpace: "nowrap" }}>
                        Token
                      </Table.Th>
+                     <Table.Th style={{ whiteSpace: "nowrap" }}>Monthly Plan</Table.Th>
                      <Table.Th>Action</Table.Th>
                      <Table.Th>Change Password</Table.Th>
                      <Table.Th>Status</Table.Th>
@@ -736,6 +755,23 @@ const filteredUsers = useMemo(() => {
           {new Date(user.createdat).toLocaleString()}
         </Table.Td>
         <Table.Td>{user.tokens}</Table.Td>
+        <Table.Td style={{ whiteSpace: "nowrap" }}>
+          {user.plan_end_date ? (
+            <div>
+              <Text size="xs" fw={600}>
+                {user.plan_multiplier_caps?.length}/day ({user.plan_multiplier_caps?.map((c) => `${c}X`).join(", ")})
+              </Text>
+              <Text size="xs" c="dimmed">
+                {user.plan_start_date} to {user.plan_end_date}
+              </Text>
+            </div>
+          ) : (
+            <Text size="xs" c="dimmed">No plan</Text>
+          )}
+          <Button variant="subtle" size="compact-xs" onClick={() => setPlanUser(user)}>
+            {user.plan_end_date ? "Edit plan" : "Set plan"}
+          </Button>
+        </Table.Td>
      <Table.Td>
   <Group gap="xs">
 
@@ -943,6 +979,13 @@ const filteredUsers = useMemo(() => {
     </Button>
   </Group>
 </Modal>
+
+<MonthlyPlanModal
+  opened={!!planUser}
+  user={planUser}
+  onClose={() => setPlanUser(null)}
+  onSaved={handlePlanSaved}
+/>
     </>
   )
 }
