@@ -203,12 +203,15 @@ export const VasOptionsForm = ({ value, onChange, disabled, market }) => {
               <NumberInput label="Slow EMA" value={value.ema.slow} onChange={(v) => set({ ema: { ...value.ema, slow: v } })} min={2} max={400} step={1} allowDecimal={false} disabled={disabled || !value.ema.enabled} error={value.ema.enabled && Number(value.ema.fast) >= Number(value.ema.slow) ? "Fast must be smaller" : null} />
             </Group>
           )}
+          {value.ema.mode === "multiple" && (
+            <Switch checked={!!value.ema.crossExit} onChange={(e) => set({ ema: { ...value.ema, crossExit: e.currentTarget.checked } })} disabled={disabled || !value.ema.enabled} label="Exit on the opposite crossover" />
+          )}
           <Text size="xs" c="dimmed">
             {!value.ema.enabled
               ? "Off."
               : value.ema.mode === "single"
                 ? `Entry only when the candle closes ${index ? "above the EMA for a CE, below it for a PE" : "above the EMA"}.`
-                : `Entry only when the fast EMA is ${index ? "above the slow EMA for a CE, below it for a PE" : "above the slow EMA"}.`}
+                : `Entry only when the fast EMA is ${index ? "above the slow EMA for a CE, below it for a PE" : "above the slow EMA"}.${value.ema.crossExit ? " The position is closed when the EMAs cross the other way (on a closed candle)." : ""} The EMAs are already warmed up from the first candle${index ? " (previous days of the index)" : " (previous days of the same strike and expiry)"}.`}
           </Text>
         </Stack>
 

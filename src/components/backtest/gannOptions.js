@@ -15,7 +15,7 @@ export const GANN_DEFAULT_OPTIONS = {
   daySl: { enabled: false, value: 20 },
   maxTrades: { enabled: false, value: 4 },
   supertrend: { enabled: false, period: 10, factor: 3 },
-  ema: { enabled: false, mode: "single", period: 20, fast: 9, slow: 21 }, // single: close vs the EMA; multiple: fast EMA vs slow EMA
+  ema: { enabled: false, mode: "single", period: 20, fast: 9, slow: 21, crossExit: false }, // single: close vs the EMA; multiple: fast EMA vs slow EMA
   secondEntryAboveOpen: false,
 };
 

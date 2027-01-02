@@ -22,7 +22,7 @@ export const VAS_DEFAULT_OPTIONS = {
   pointExit: { enabled: false, value: 8 }, // points back across the ENTRY line
   retest: false,
   supertrend: { enabled: false, period: 10, factor: 3 },
-  ema: { enabled: false, mode: "single", period: 20, fast: 9, slow: 21 }, // single: close vs the EMA; multiple: fast EMA vs slow EMA
+  ema: { enabled: false, mode: "single", period: 20, fast: 9, slow: 21, crossExit: false }, // single: close vs the EMA; multiple: fast EMA vs slow EMA
   secondEntryAboveOpen: false,
 };
 
